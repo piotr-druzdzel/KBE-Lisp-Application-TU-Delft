@@ -1,0 +1,374 @@
+{
+ "boeing_747": [
+  {
+   "tail": "Conventional",
+   "horizontal_area": 144.191,
+   "horizontal_arm": 37.305,
+   "vertical_area": 90.262,
+   "vertical_arm": 36.198,
+   "downwash_gradient": 0.47,
+   "aft_cg_limit": 0.4934,
+   "position_in_wake": -0.2256
+  },
+  {
+   "tail": "T-tail",
+   "horizontal_area": 117.393,
+   "horizontal_arm": 45.822,
+   "vertical_area": 90.262,
+   "vertical_arm": 36.198,
+   "downwash_gradient": 0.2818,
+   "aft_cg_limit": 0.702,
+   "position_in_wake": 0.608
+  },
+  {
+   "tail": "Cruciform",
+   "horizontal_area": 127.885,
+   "horizontal_arm": 42.062,
+   "vertical_area": 90.262,
+   "vertical_arm": 36.198,
+   "downwash_gradient": 0.3537,
+   "aft_cg_limit": 0.6198,
+   "position_in_wake": 0.2851
+  },
+  {
+   "tail": "V-tail",
+   "horizontal_area": 242.926,
+   "horizontal_arm": 35.593,
+   "vertical_area": 0.0,
+   "vertical_arm": 35.593,
+   "downwash_gradient": 0.4198,
+   "aft_cg_limit": 0.5237,
+   "position_in_wake": 0.1205
+  },
+  {
+   "tail": "C-tail",
+   "horizontal_area": 144.191,
+   "horizontal_arm": 37.305,
+   "vertical_area": 71.564,
+   "vertical_arm": 45.656,
+   "downwash_gradient": 0.47,
+   "aft_cg_limit": 0.5363,
+   "position_in_wake": -0.2256
+  },
+  {
+   "tail": "H-tail",
+   "horizontal_area": 144.191,
+   "horizontal_arm": 37.305,
+   "vertical_area": 71.88,
+   "vertical_arm": 45.455,
+   "downwash_gradient": 0.47,
+   "aft_cg_limit": 0.5363,
+   "position_in_wake": -0.2256
+  }
+ ],
+ "douglas_dc_10_30": [
+  {
+   "tail": "Conventional",
+   "horizontal_area": 77.383,
+   "horizontal_arm": 28.121,
+   "vertical_area": 52.857,
+   "vertical_arm": 26.426,
+   "downwash_gradient": 0.3979,
+   "aft_cg_limit": 0.6686,
+   "position_in_wake": -0.2061
+  },
+  {
+   "tail": "T-tail",
+   "horizontal_area": 64.079,
+   "horizontal_arm": 33.959,
+   "vertical_area": 52.857,
+   "vertical_arm": 26.426,
+   "downwash_gradient": 0.2381,
+   "aft_cg_limit": 0.8683,
+   "position_in_wake": 0.6617
+  },
+  {
+   "tail": "Cruciform",
+   "horizontal_area": 69.718,
+   "horizontal_arm": 31.213,
+   "vertical_area": 52.857,
+   "vertical_arm": 26.426,
+   "downwash_gradient": 0.2992,
+   "aft_cg_limit": 0.791,
+   "position_in_wake": 0.3302
+  },
+  {
+   "tail": "V-tail",
+   "horizontal_area": 127.366,
+   "horizontal_arm": 23.361,
+   "vertical_area": 0.0,
+   "vertical_arm": 23.361,
+   "downwash_gradient": 0.372,
+   "aft_cg_limit": 0.6602,
+   "position_in_wake": 0.2464
+  },
+  {
+   "tail": "C-tail",
+   "horizontal_area": 70.152,
+   "horizontal_arm": 24.576,
+   "vertical_area": 40.528,
+   "vertical_arm": 30.876,
+   "downwash_gradient": 0.4176,
+   "aft_cg_limit": 0.6744,
+   "position_in_wake": -0.1569
+  },
+  {
+   "tail": "H-tail",
+   "horizontal_area": 70.152,
+   "horizontal_arm": 24.576,
+   "vertical_area": 40.699,
+   "vertical_arm": 30.746,
+   "downwash_gradient": 0.4176,
+   "aft_cg_limit": 0.6761,
+   "position_in_wake": -0.1569
+  }
+ ],
+ "antonov_148": [
+  {
+   "tail": "Conventional",
+   "horizontal_area": 27.684,
+   "horizontal_arm": 16.384,
+   "vertical_area": 19.308,
+   "vertical_arm": 14.634,
+   "downwash_gradient": 0.4771,
+   "aft_cg_limit": 0.5045,
+   "position_in_wake": -0.4695
+  },
+  {
+   "tail": "T-tail",
+   "horizontal_area": 24.847,
+   "horizontal_arm": 18.254,
+   "vertical_area": 19.308,
+   "vertical_arm": 14.634,
+   "downwash_gradient": 0.326,
+   "aft_cg_limit": 0.6804,
+   "position_in_wake": 0.3721
+  },
+  {
+   "tail": "Cruciform",
+   "horizontal_area": 26.387,
+   "horizontal_arm": 17.189,
+   "vertical_area": 19.308,
+   "vertical_arm": 14.634,
+   "downwash_gradient": 0.3886,
+   "aft_cg_limit": 0.6087,
+   "position_in_wake": 0.054
+  },
+  {
+   "tail": "V-tail",
+   "horizontal_area": 46.205,
+   "horizontal_arm": 15.931,
+   "vertical_area": 0.0,
+   "vertical_arm": 15.931,
+   "downwash_gradient": 0.4132,
+   "aft_cg_limit": 0.5435,
+   "position_in_wake": -0.0004
+  },
+  {
+   "tail": "C-tail",
+   "horizontal_area": 27.684,
+   "horizontal_arm": 16.384,
+   "vertical_area": 14.359,
+   "vertical_arm": 19.677,
+   "downwash_gradient": 0.4771,
+   "aft_cg_limit": 0.5417,
+   "position_in_wake": -0.4695
+  },
+  {
+   "tail": "H-tail",
+   "horizontal_area": 27.684,
+   "horizontal_arm": 16.384,
+   "vertical_area": 14.39,
+   "vertical_arm": 19.634,
+   "downwash_gradient": 0.4771,
+   "aft_cg_limit": 0.5417,
+   "position_in_wake": -0.4695
+  }
+ ],
+ "embraer_145": [
+  {
+   "tail": "Conventional",
+   "horizontal_area": 14.604,
+   "horizontal_arm": 13.632,
+   "vertical_area": 9.507,
+   "vertical_arm": 12.866,
+   "downwash_gradient": 0.4311,
+   "aft_cg_limit": 0.5381,
+   "position_in_wake": -0.1646
+  },
+  {
+   "tail": "T-tail",
+   "horizontal_area": 12.749,
+   "horizontal_arm": 15.615,
+   "vertical_area": 9.507,
+   "vertical_arm": 12.866,
+   "downwash_gradient": 0.2865,
+   "aft_cg_limit": 0.679,
+   "position_in_wake": 0.5044
+  },
+  {
+   "tail": "Cruciform",
+   "horizontal_area": 13.539,
+   "horizontal_arm": 14.704,
+   "vertical_area": 9.507,
+   "vertical_arm": 12.866,
+   "downwash_gradient": 0.3422,
+   "aft_cg_limit": 0.6244,
+   "position_in_wake": 0.2472
+  },
+  {
+   "tail": "V-tail",
+   "horizontal_area": 24.073,
+   "horizontal_arm": 13.351,
+   "vertical_area": 0.0,
+   "vertical_arm": 13.351,
+   "downwash_gradient": 0.3762,
+   "aft_cg_limit": 0.565,
+   "position_in_wake": 0.1715
+  },
+  {
+   "tail": "C-tail",
+   "horizontal_area": 14.604,
+   "horizontal_arm": 13.632,
+   "vertical_area": 7.459,
+   "vertical_arm": 16.4,
+   "downwash_gradient": 0.4311,
+   "aft_cg_limit": 0.569,
+   "position_in_wake": -0.1646
+  },
+  {
+   "tail": "H-tail",
+   "horizontal_area": 14.604,
+   "horizontal_arm": 13.632,
+   "vertical_area": 7.5,
+   "vertical_arm": 16.309,
+   "downwash_gradient": 0.4311,
+   "aft_cg_limit": 0.569,
+   "position_in_wake": -0.1646
+  }
+ ],
+ "cessna_citation": [
+  {
+   "tail": "Conventional",
+   "horizontal_area": 5.597,
+   "horizontal_arm": 7.509,
+   "vertical_area": 5.388,
+   "vertical_arm": 6.396,
+   "downwash_gradient": 0.3464,
+   "aft_cg_limit": 0.5989,
+   "position_in_wake": 0.0581
+  },
+  {
+   "tail": "T-tail",
+   "horizontal_area": 4.947,
+   "horizontal_arm": 8.496,
+   "vertical_area": 5.388,
+   "vertical_arm": 6.396,
+   "downwash_gradient": 0.2172,
+   "aft_cg_limit": 0.7404,
+   "position_in_wake": 0.9886
+  },
+  {
+   "tail": "Cruciform",
+   "horizontal_area": 5.544,
+   "horizontal_arm": 7.582,
+   "vertical_area": 5.388,
+   "vertical_arm": 6.396,
+   "downwash_gradient": 0.282,
+   "aft_cg_limit": 0.6779,
+   "position_in_wake": 0.588
+  },
+  {
+   "tail": "V-tail",
+   "horizontal_area": 10.729,
+   "horizontal_arm": 7.129,
+   "vertical_area": 0.0,
+   "vertical_arm": 7.129,
+   "downwash_gradient": 0.3064,
+   "aft_cg_limit": 0.6185,
+   "position_in_wake": 0.487
+  },
+  {
+   "tail": "C-tail",
+   "horizontal_area": 5.597,
+   "horizontal_arm": 7.509,
+   "vertical_area": 3.751,
+   "vertical_arm": 9.186,
+   "downwash_gradient": 0.3464,
+   "aft_cg_limit": 0.6356,
+   "position_in_wake": 0.0581
+  },
+  {
+   "tail": "H-tail",
+   "horizontal_area": 5.597,
+   "horizontal_arm": 7.509,
+   "vertical_area": 3.754,
+   "vertical_arm": 9.179,
+   "downwash_gradient": 0.3464,
+   "aft_cg_limit": 0.6356,
+   "position_in_wake": 0.0581
+  }
+ ],
+ "cirrus_sf50": [
+  {
+   "tail": "Conventional",
+   "horizontal_area": 4.495,
+   "horizontal_arm": 5.988,
+   "vertical_area": 3.027,
+   "vertical_arm": 5.983,
+   "downwash_gradient": 0.4092,
+   "aft_cg_limit": 0.5906,
+   "position_in_wake": 0.1053
+  },
+  {
+   "tail": "T-tail",
+   "horizontal_area": 3.695,
+   "horizontal_arm": 7.285,
+   "vertical_area": 3.027,
+   "vertical_arm": 5.983,
+   "downwash_gradient": 0.2546,
+   "aft_cg_limit": 0.7455,
+   "position_in_wake": 0.8682
+  },
+  {
+   "tail": "Cruciform",
+   "horizontal_area": 3.978,
+   "horizontal_arm": 6.766,
+   "vertical_area": 3.027,
+   "vertical_arm": 5.983,
+   "downwash_gradient": 0.3092,
+   "aft_cg_limit": 0.6881,
+   "position_in_wake": 0.5852
+  },
+  {
+   "tail": "V-tail",
+   "horizontal_area": 7.951,
+   "horizontal_arm": 5.663,
+   "vertical_area": 0.0,
+   "vertical_arm": 5.663,
+   "downwash_gradient": 0.3579,
+   "aft_cg_limit": 0.6162,
+   "position_in_wake": 0.5378
+  },
+  {
+   "tail": "C-tail",
+   "horizontal_area": 4.495,
+   "horizontal_arm": 5.988,
+   "vertical_area": 2.404,
+   "vertical_arm": 7.532,
+   "downwash_gradient": 0.4092,
+   "aft_cg_limit": 0.6288,
+   "position_in_wake": 0.1053
+  },
+  {
+   "tail": "H-tail",
+   "horizontal_area": 4.495,
+   "horizontal_arm": 5.988,
+   "vertical_area": 2.421,
+   "vertical_arm": 7.48,
+   "downwash_gradient": 0.4092,
+   "aft_cg_limit": 0.6296,
+   "position_in_wake": 0.1053
+  }
+ ]
+}

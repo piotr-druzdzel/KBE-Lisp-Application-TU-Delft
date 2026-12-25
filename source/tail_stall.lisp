@@ -24,6 +24,9 @@ tail-dihedral
 ;Beta - the angle of the second triangle (starting from the trailing edge)
 (betha_2 30) ; [deg] - careful - approximately from what can be concludeed from the slide 15 - support package 	! ! !
 
+;The length of the wake along the fuselage, from the leading edge and from the trailing edge of the tail:
+(wake-length (* 1.5 (the tail-c-root)))
+
 
 ;P O I N T S:
 
@@ -64,14 +67,14 @@ tail-dihedral
 
 ;end of wake - root - leading e. - connecting with Pt_LE_0:
 	(Pt_EW_0 (translate (the Pt_LE_0)
-				:rear  (+ (* 1.5 (the tail-c-root)) (* (the tail-semi-span) (tan (* (/ pi 180) (the tail-sweep))) ) (the tail-c-root) )
-				:top   (* (* 1.5 (the tail-c-root)) (tan (* (the alpha_2) (/ pi 180) )) )
+				:rear  (the wake-length)
+				:top   (* (the wake-length) (tan (* (the alpha_2) (/ pi 180) )) )
 			 )
 	)		
 ;end of wake - root - trailing e. - connecting with Pt_TE_2:
 	(Pt_EW_2 (translate (the Pt_TE_2)
-				:rear  (+ (* 1.5 (the tail-c-root)) (* (the tail-semi-span) (tan (* (/ pi 180) (the tail-sweep))) ) (the tail-c-root) )
-				:top   (* (* 1.5 (the tail-c-root)) (tan (* (the betha_2) (/ pi 180) )) )
+				:rear  (the wake-length)
+				:top   (* (the wake-length) (tan (* (the betha_2) (/ pi 180) )) )
 			 )
 	)
 	
@@ -79,14 +82,14 @@ tail-dihedral
 	
 ;end of wake - tip - leading e. - connecting with Pt_LE_1:
 	(Pt_EW_1 (translate (the Pt_LE_1)
-				:rear  (+ (* 1.5 (the tail-c-root)) (* (the tail-semi-span) (tan (* (/ pi 180) (the tail-sweep))) ) (the tail-c-root) )
-				:top   (* (* 1.5 (the tail-c-root)) (tan (* (the alpha_2) (/ pi 180) )) )
+				:rear  (the wake-length)
+				:top   (* (the wake-length) (tan (* (the alpha_2) (/ pi 180) )) )
 			 )
 	)		
 ;end of wake - tip - trailing e. - connecting with Pt_TE_3:
 	(Pt_EW_3 (translate (the Pt_TE_3)
-				:rear  (+ (* 1.5 (the tail-c-root)) (* (the tail-semi-span) (tan (* (/ pi 180) (the tail-sweep))) ) (the tail-c-root) )
-				:top   (* (* 1.5 (the tail-c-root)) (tan (* (the betha_2) (/ pi 180) )) )
+				:rear  (the wake-length)
+				:top   (* (the wake-length) (tan (* (the betha_2) (/ pi 180) )) )
 			 )
 	)
 	
@@ -114,14 +117,14 @@ tail-dihedral
 	
 ;end of wake - root - leading e. - connecting with Pt_LE_0:
 	(Pt_EW_R1 (translate (the Pt_LE_R1)
-				:rear  (+ (* 1.5 (the tail-c-root)) (* (the tail-semi-span) (tan (* (/ pi 180) (the tail-sweep))) ) (the tail-c-root) )
-				:top   (* (* 1.5 (the tail-c-root)) (tan (* (the alpha_2) (/ pi 180) )) )
+				:rear  (the wake-length)
+				:top   (* (the wake-length) (tan (* (the alpha_2) (/ pi 180) )) )
 			 )
 	)		
 ;end of wake - root - trailing e. - connecting with Pt_TE_2:
 	(Pt_EW_R3 (translate (the Pt_TE_R3)
-				:rear  (+ (* 1.5 (the tail-c-root)) (* (the tail-semi-span) (tan (* (/ pi 180) (the tail-sweep))) ) (the tail-c-root) )
-				:top   (* (* 1.5 (the tail-c-root)) (tan (* (the betha_2) (/ pi 180) )) )
+				:rear  (the wake-length)
+				:top   (* (the wake-length) (tan (* (the betha_2) (/ pi 180) )) )
 			 )
 	)	
 	

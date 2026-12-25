@@ -2,6 +2,9 @@
 
 :input-slots
 (
+;the aircraft: one of the input files in data/
+	(input-name 					"input_Boeing_747.dat" :settable)
+
 ;inputs for the airplane object:
 	(c-root 						(the airplane c-root) )
 	(total-span 					(the airplane total-span ) )
@@ -48,7 +51,7 @@
 	(tail-dihedral 					(the airplane tail-dihedral) )
 
 ;planform of the Vertical Tail (VT):
-	(stagger_VT						(the airplane stagger_VT) )
+	(staggering_VT					(the airplane staggering_VT) )
 	(stagger						(the airplane stagger) )
 
 	(fin-taper						(the airplane fin-taper) )
@@ -71,10 +74,12 @@
 	(MAC_HT 						(the airplane MAC_HT) )
 	(total-tail-span 				(the airplane total-tail-span) )
 	(S-h 							(the airplane S-h) )
+	(tail_area 						(the airplane tail_area) )
 	(l-h 							(the airplane l-h) )
 	
 	(fin-span 						(the airplane fin-span) )
 	(fin-c-root 					(the airplane fin-c-root) )
+	(fin-c-tip 						(the airplane fin-c-tip) )
 	(MAC_VT 						(the airplane MAC_VT) )
 	(MAC_VT_distance_from_center 	(the airplane MAC_VT_distance_from_center) )
 	(S-v 							(the airplane S-v) )
@@ -88,6 +93,7 @@
 	(tail-thickness 				(the airplane tail-thickness) )
 
 	(tail-c-root 					(the airplane tail-c-root) )
+	(tail-c-tip 					(the airplane tail-c-tip) )
 	(MAC_distance_from_root 		(the airplane MAC_distance_from_root) )
 
 	(fuselage_cylinder_length		(the airplane fuselage_cylinder_length) )
@@ -111,23 +117,22 @@
 	(xfoil_tail_3D_points 			(the cutting-tail-x-foil xfoil_tail_3D_points))
 	(xfoil-tail-spanwisely 			(the airplane xfoil-spanwisely) )
 	(tail-semi-span					(the airplane tail-semi-span) )
-	(xfoil_wing_tail_fin			(the airplane xfoil_wing_tail_fin) )
 	
 ;Xfoil-fin:
-	(xfoil_fin_3D_points 			(the cutting-fin-x-foil xfoil_fin_3D_points) )
+	(xfoil_fin_3D_points 			(when (the fin?) (the cutting-fin-x-foil xfoil_fin_3D_points)) )
 	(xfoil-fin-spanwisely 			(the airplane xfoil-spanwisely) )
 	
 	(fin-root-center				(the airplane fin-root-center) )
 
 ;PDF generation:
-	(CL-max-wing					(the PDF_wing_values CL-max-value) )
-	(alpha-CL-max-wing				(the PDF_wing_values alpha-CL-max-value) )	
+	(CL-max-wing					(the X-foil-wing CL-max-value) )
+	(alpha-CL-max-wing				(the X-foil-wing alpha-CL-max-value) )	
 	
-	(CL-max-tail					(the PDF_tail_values CL-max-value) )
-	(alpha-CL-max-tail				(the PDF_tail_values alpha-CL-max-value) )	
+	(CL-max-tail					(the X-foil-tail CL-max-value) )
+	(alpha-CL-max-tail				(the X-foil-tail alpha-CL-max-value) )	
 	
-	(CL-max-fin						(the PDF_fin_values CL-max-value) )
-	(alpha-CL-max-fin				(the PDF_fin_values alpha-CL-max-value) )
+	(CL-max-fin						(when (the fin?) (the X-foil-fin CL-max-value)) )
+	(alpha-CL-max-fin				(when (the fin?) (the X-foil-fin alpha-CL-max-value)) )
 	
 ;end of input-slots:	
 )
@@ -136,6 +141,9 @@
 
 	:computed-slots
 (
+;a V-tail has no fin, the sections and the reports of the fin are left out:
+	(fin? (not (eql (the tail-type) 3)))
+
 ;distinguishing between conventional fin and one fin (on the left side) in case of H/C configuration:
 	(loft-fin	(if (or (eql (the airplane tail-type) 4) (eql (the airplane tail-type) 5))
 		
@@ -197,7 +205,7 @@
 	
 	(cutting-fin-x-foil
 	
-		:type 'cutting-fin-x-foil	
+		:type (if (the fin?) 'cutting-fin-x-foil 'null-part)
 	
 		:fin-root-center			(the fin-root-center)
 
@@ -223,47 +231,12 @@
 	
 	
 	
-;PDF stuff - for the purpose of retrieving CL-max and alpha stall values:
-
-	(PDF_wing_values
-		
-		:type 'example-xfoil
-		
-		:xfoil_wing_3D_points	(the xfoil_wing_3D_points)
-		:xfoil_tail_3D_points	(the xfoil_tail_3D_points)
-		:xfoil_fin_3D_points	(the xfoil_fin_3D_points)
-
-		:xfoil_wing_tail_fin	(the xfoil_wing_tail_fin)	
-	)
-
-	(PDF_tail_values
-		
-		:type 'example-xfoil
-		
-		:xfoil_wing_3D_points	(the xfoil_wing_3D_points)
-		:xfoil_tail_3D_points	(the xfoil_tail_3D_points)
-		:xfoil_fin_3D_points	(the xfoil_fin_3D_points)
-
-		:xfoil_wing_tail_fin	(the xfoil_wing_tail_fin)	
-	)
-	
-	(PDF_fin_values
-		
-		:type 'example-xfoil
-		
-		:xfoil_wing_3D_points	(the xfoil_wing_3D_points)
-		:xfoil_tail_3D_points	(the xfoil_tail_3D_points)
-		:xfoil_fin_3D_points	(the xfoil_fin_3D_points)
-
-		:xfoil_wing_tail_fin	(the xfoil_wing_tail_fin)	
-	)	
-	
 )
 
 
   :objects 
 ( 
-	(airplane :type 'airplane)
+	(airplane :type 'airplane :input-name (the input-name))
 	
 	(computations 
 	
@@ -276,6 +249,7 @@
 		:fuselage_diameter 				(the fuselage_diameter)
 		:total-tail-span 				(the total-tail-span)
 		:S-h 							(the S-h)
+		:tail_area 						(the tail_area)
 		:l-h 							(the l-h)
 		:tail-ar 						(the tail-ar)
 	
@@ -315,7 +289,7 @@
 		:tail-dihedral					(the tail-dihedral)
 		
 		:taper							(the taper)
-		:slenderness_ratio_nose			(the slenderness_ratio_fuselage)
+		:slenderness_ratio_nose			(the slenderness_ratio_nose)
 		:fuselage_cylinder_length		(the fuselage_cylinder_length)
 		:wing_position					(the wing_position)
 	
@@ -344,7 +318,7 @@
 	
 		:xfoil_wing_3D_points (the xfoil_wing_3D_points)
 	
-		:xfoil_wing_tail_fin (the xfoil_wing_tail_fin)
+		:xfoil_wing_tail_fin 0	;the wing
 	)
 	
 	(X-foil-tail
@@ -353,16 +327,16 @@
 	
 		:xfoil_tail_3D_points (the xfoil_tail_3D_points)
 	
-		:xfoil_wing_tail_fin (the xfoil_wing_tail_fin)
+		:xfoil_wing_tail_fin 1	;the tail
 	)
 	
 	(X-foil-fin
 	
-		:type 'example-xfoil
+		:type (if (the fin?) 'example-xfoil 'null-part)
 	
 		:xfoil_fin_3D_points (the xfoil_fin_3D_points)
 	
-		:xfoil_wing_tail_fin (the xfoil_wing_tail_fin)
+		:xfoil_wing_tail_fin 2	;the fin
 	)
 	
 
@@ -393,7 +367,7 @@
 	
 	(PDF_fin_plots
 	
-		:type 'PDF-xfoil-fin
+		:type (if (the fin?) 'PDF-xfoil-fin 'null-part)
 		
 		:CL-max 		(the CL-max-fin)
 		:alpha-CL-max 	(the alpha-CL-max-fin)

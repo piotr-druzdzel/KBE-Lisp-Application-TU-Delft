@@ -116,6 +116,9 @@
 					(length (the c-root))
 					(height (the thickness))
 
+;The thickness is given in metres at the root; every other section keeps the same thickness relative to its own chord:
+					(relative-thickness (/ (the thickness) (the c-root)))
+
 ;Putting center of the box-wing in the half of the half-span so that it ends up with its root in the middle of the fuselage (simplification)
 ;It simply takes the root point from the center of the fuselage and translates it in the spanwise direction by half the semi-span (here: the width)
 ;MORE IMPORTANTLY: for both of the wings, the face-normal-vector right is pointing outwards, irrespectively of the fact whether it is right or left wing
@@ -154,7 +157,7 @@
 			 :curve-in (the wing-profile)
 			 
 			 :scale-x (/ (the c-tip) (the wing-profile chord))
-			 :scale-y (/ (the thickness) (the wing-profile max-thickness))
+			 :scale-y (/ (* (the relative-thickness) (the c-tip)) (the wing-profile max-thickness))
 
 ;How much the tip profile is BACK - depends on the leading-edge-sweep angle
 ;The orientation is maintained the same for the both kink and tip:			 
@@ -170,7 +173,7 @@
 			 :curve-in (the wing-profile)
 			 
 			 :scale-x (/ (the c-kink) (the wing-profile chord))
-			 :scale-y (/ (the thickness) (the wing-profile max-thickness))
+			 :scale-y (/ (* (the relative-thickness) (the c-kink)) (the wing-profile max-thickness))
 			 
 			 :center (translate (the (edge-center :left :front))
 							:right (* (the spanwise-position-kink) (the semi-span))
@@ -188,7 +191,7 @@
 			:curve-in (the wing-profile)
 			
 			:scale-x  (/ (the c-MAC) (the wing-profile chord))
-			:scale-y  (/ (the thickness) (the wing-profile max-thickness))
+			:scale-y  (/ (* (the relative-thickness) (the c-MAC)) (the wing-profile max-thickness))
 			 
 			:center   (translate (the (edge-center :left :front))
 							:right (the MAC_distance_from_root)

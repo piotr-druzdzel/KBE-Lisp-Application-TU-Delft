@@ -1,0 +1,19 @@
+# Compiled Lisp
+*.fasl
+/bin/
+# Files XFOIL writes while it runs, and the program itself
+source/xfoil/*
+!source/xfoil/README.md
+# Files the application writes when it runs
+source/data/*.pdf
+source/data/*.igs
+source/data/*.m
+# What the container hands over, before tools/ turns it into results/
+/build/
+# Python tooling
+.venv/
+__pycache__/
+.ruff_cache/
+# Operating systems
+.DS_Store
+Thumbs.db

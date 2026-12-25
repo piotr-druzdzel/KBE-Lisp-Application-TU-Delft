@@ -81,7 +81,7 @@
 (
 	(pdf-views-gen! ()
 			
-			(let ((output-path "C:/Users/Simon/Desktop/check_27_PDFs/source/data/3D_Views.pdf"))
+			(let ((output-path (merge-pathnames "3D_Views.pdf" *data-folder*)))
 			
 				(with-format (pdf output-path
 								:page-length (the page-length)

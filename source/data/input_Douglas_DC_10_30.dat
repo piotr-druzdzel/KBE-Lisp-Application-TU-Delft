@@ -25,7 +25,7 @@ wings_bottom_0_top_1       0    		;0 -> bottom, 1 -> top config.
 
 ;others:
 dihedral                   6			;[deg]
-thickness                  0.7			;[m]
+thickness                  0.7			;[m] at the root, the other sections keep it relative to their chord
 
 ;engines, possible configurations are: two, three or four:
 engine_diameter            2.6			;[m]
@@ -52,12 +52,12 @@ tail-ar        				5.0			;[-] always ~5
 tail-dihedral-init			7			;[deg] in case of V-tail this value will be overwritten to satisfy sizing
 
 ;planform of the Vertical Tail (VT):
-stagger_VT 					0			;[-] franction of the aft cone length, 0 -> 0%, 1 -> 100%
+stagger_VT 					0			;[%] how far the fin is moved forward, in per cent of the length of the aft cone
 
 fin-taper      				0.3			;[-]   0.3 for LOW, 0.6-0.8 for T-TAILs
 fin-ar         				1.9			;[-]   1.9 for LOW, 1.2-1.5 for T_TAILs
 fin-sweep      				39 			;[deg] regulations: 35-40 [deg]
-fin-thickness  				0.8			;[m]   arbitrary					 
+fin-thickness  				0.8			;[m]   at the root, arbitrary
 				 
 ;wake hide/show:
 wing-wake-showing 			0			;0 -> hide, 1 -> show	
@@ -66,8 +66,8 @@ tail-wake-showing 			0			;0 -> hide, 1 -> show
 ;computations:
 Mach 						0.75		;[-]
 altitude 					10200		;[m]   formulas embrace altitude range for passenger aircrafts: 0-20 000 [m] others are neither necessary nor accurate
-W_dg_lb						410114		;[lb]  where: 1[lb]  = 0.45 [kg]
-Thrust_lb					85000		;[lbf] where: 1[lbf] = 4.45 [N]
+W_dg_lb						581200		;[lb]  maximum take-off weight, 1[lb] = 0.4536 [kg]
+Thrust_lb					53000		;[lbf] take-off thrust of one engine, 1[lbf] = 4.448 [N]
 
 ;Q3D:
 wing_AoA_deg 				3			;[deg] incidence angle of the wing for Q3D solver
@@ -76,4 +76,3 @@ inviscid_0_viscous_1		0			;[-]   switch between viscous and inviscid calculation
 ;X-foil:
 xfoil-spanwisely 			0.75 		;[-] a value between 0 and 1.0
 xfoil-cutting-showing		0			;[-] 0 -> hide, 1 -> show
-xfoil_wing_tail_fin			0			;[-] 0 -> wing, 1 -> tail, 2-> fin

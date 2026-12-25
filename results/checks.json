@@ -1,0 +1,138 @@
+{
+ "geometry": {
+  "cases": 72,
+  "largest_relative_difference": {
+   "wing area": 1.2e-05,
+   "wing MAC": 1.2e-05,
+   "distance of the wing's MAC from the root": 0.0,
+   "wing thickness at the tip / at the root": 2e-06,
+   "wing thickness": 0.000929,
+   "wing half-chord sweep": 5e-06,
+   "tail area": 1e-06,
+   "tail arm": 1.6e-05,
+   "tail volume coefficient": 8.7e-05,
+   "tail thickness at the tip / at the root": 2e-06,
+   "tail quarter-chord sweep": 0.0,
+   "tail half-chord sweep": 0.0,
+   "number of fins": 0.0,
+   "fin arm": 2e-05,
+   "fin volume coefficient": 7.5e-05,
+   "distance from the nose to the wing": 0.001206,
+   "aerodynamic centre": 4.1e-05,
+   "centre-of-gravity limit": 1.2e-05,
+   "area of one fin": 0.0,
+   "fin MAC": 0.0,
+   "fin thickness at the tip / at the root": 0.0
+  }
+ },
+ "vortex_lattice": {
+  "boeing_747": {
+   "lift gradient of the wing": {
+    "application": 6.0105,
+    "vortex_lattice": 6.0756
+   },
+   "lift gradient of the tail": {
+    "application": 4.073,
+    "vortex_lattice": 4.4691
+   },
+   "downwash gradient at the tail": {
+    "application": 0.47,
+    "vortex_lattice": 0.4232
+   },
+   "aerodynamic centre of the wing [MAC]": {
+    "application": 0.25,
+    "vortex_lattice": 0.3885
+   }
+  },
+  "douglas_dc_10_30": {
+   "lift gradient of the wing": {
+    "application": 5.3819,
+    "vortex_lattice": 5.4139
+   },
+   "lift gradient of the tail": {
+    "application": 3.8177,
+    "vortex_lattice": 4.0903
+   },
+   "downwash gradient at the tail": {
+    "application": 0.3979,
+    "vortex_lattice": 0.3726
+   },
+   "aerodynamic centre of the wing [MAC]": {
+    "application": 0.25,
+    "vortex_lattice": 0.3929
+   }
+  },
+  "antonov_148": {
+   "lift gradient of the wing": {
+    "application": 5.4929,
+    "vortex_lattice": 5.5249
+   },
+   "lift gradient of the tail": {
+    "application": 3.8688,
+    "vortex_lattice": 4.0265
+   },
+   "downwash gradient at the tail": {
+    "application": 0.326,
+    "vortex_lattice": 0.3015
+   },
+   "aerodynamic centre of the wing [MAC]": {
+    "application": 0.25,
+    "vortex_lattice": 0.3766
+   }
+  },
+  "embraer_145": {
+   "lift gradient of the wing": {
+    "application": 5.3028,
+    "vortex_lattice": 5.2981
+   },
+   "lift gradient of the tail": {
+    "application": 3.7355,
+    "vortex_lattice": 3.893
+   },
+   "downwash gradient at the tail": {
+    "application": 0.2865,
+    "vortex_lattice": 0.2706
+   },
+   "aerodynamic centre of the wing [MAC]": {
+    "application": 0.25,
+    "vortex_lattice": 0.388
+   }
+  },
+  "cessna_citation": {
+   "lift gradient of the wing": {
+    "application": 5.5778,
+    "vortex_lattice": 5.5652
+   },
+   "lift gradient of the tail": {
+    "application": 3.8772,
+    "vortex_lattice": 4.0903
+   },
+   "downwash gradient at the tail": {
+    "application": 0.282,
+    "vortex_lattice": 0.2644
+   },
+   "aerodynamic centre of the wing [MAC]": {
+    "application": 0.25,
+    "vortex_lattice": 0.4233
+   }
+  },
+  "cirrus_sf50": {
+   "lift gradient of the wing": {
+    "application": 5.5358,
+    "vortex_lattice": 5.5257
+   },
+   "lift gradient of the tail": {
+    "application": 3.9281,
+    "vortex_lattice": 4.207
+   },
+   "downwash gradient at the tail": {
+    "application": 0.3579,
+    "vortex_lattice": 0.307
+   },
+   "aerodynamic centre of the wing [MAC]": {
+    "application": 0.25,
+    "vortex_lattice": 0.3848
+   }
+  }
+ }
+}

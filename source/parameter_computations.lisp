@@ -11,7 +11,8 @@
 
 	fuselage_diameter
 	total-tail-span
-	S-h
+	S-h				;area of the horizontal tail (of a V-tail: the part of its area that works as one)
+	tail_area		;planform area of the horizontal tail or the V-tail
 	l-h
 	tail-ar
 
@@ -90,7 +91,7 @@
 	(total-tail-span_ft 	(* 3.2808 (the total-tail-span)))
 	
 	(l-h_ft 				(* 3.2808 (the l-h)))
-	(S-h_ft 				(* (expt 3.28 2) (the S-h)))
+	(tail_area_ft 			(* (expt 3.2808 2) (the tail_area)))
 
 	(S_elev_ft 				(* (expt 3.2808 2) (the S_elev)))
 
@@ -110,24 +111,22 @@
 (K_y (* 0.3 (the l-h_ft)) )
 
 ;elevator surface as 1/3 od the HT surface:
-(S_elev (* 0.3333 (the S-h)))
+(S_elev (* 0.3333 (the tail_area)))
 
 
 
-;tail sweep in DEGREES at 25% of the MAC:
-(tail-sweep_025_deg (* (/ 180 pi) 
-			   (atan (+ (tan (* (/ pi 180) (the tail-sweep)))
-						(/ (* 0.25 (the MAC_HT)) (the MAC_HT_distance_from_center) )
-					 )
-				)
-		    )
-)
-;tail sweep in RADIANS at 25% of the MAC:
+;The sweep of the line at a given fraction of the chord, from the sweep of the leading edge:
+;that line starts at the same fraction of the root chord and passes the MAC at the same fraction of the MAC,
+;so a tapered surface has less sweep at 25% and 50% of the chord than at the leading edge.
+
+;tail sweep in RADIANS at 25% of the chord:
 (tail-sweep_025_rad (atan (+ (tan (* (/ pi 180) (the tail-sweep)))
-						(/ (* 0.25 (the MAC_HT)) (the MAC_HT_distance_from_center) )
+						(/ (* 0.25 (- (the MAC_HT) (the tail-c-root))) (the MAC_HT_distance_from_center) )
 					 )
 				)	   
 )
+;tail sweep in DEGREES at 25% of the chord:
+(tail-sweep_025_deg (* (/ 180 pi) (the tail-sweep_025_rad)))
 
 
 
@@ -138,12 +137,12 @@
 						(expt (+ 1 (/ (the F_w) (the total-tail-span_ft))) -0.25)
 						(expt (the W_dg_lb) 0.639)
 						(expt (the ultimate_load_factor) 0.10) 
-						(expt (the S-h_ft) 0.75) 
+						(expt (the tail_area_ft) 0.75) 
 						(expt (the l-h_ft) -1) 
 						(expt (the K_y) 0.704)
 						(expt (cos (the tail-sweep_025_rad)) -1) 
 						(expt (the tail-ar) 0.166) 
-						(expt (+ 1 (/ (the S_elev_ft) (the S-h_ft))) 0.1)
+						(expt (+ 1 (/ (the S_elev_ft) (the tail_area_ft))) 0.1)
 				 )
 	)
 
@@ -181,28 +180,34 @@
 			)
 )
 
-;fin sweep in DEGREES at 25% of the MAC:
-(fin-sweep_025_deg 	(* (/ 180 pi) 
-				  (atan (+ (tan (* (/ pi 180) (the fin-sweep)))
-						(/ (* 0.25 (the MAC_VT)) (the MAC_VT_distance_from_center) )
-					 )
-				  )
-				)
+;S-v and l-v describe one fin, the C-tail has two of them and the H-tail four:
+(number_of_fins
+			(ecase (the tail-type)
+			
+				((0 1 2) 1)
+				(3 0)	;the V-tail is counted as the horizontal tail
+				(4 2)
+				(5 4)
+			)
 )
-;fin sweep in RADIANS at 25% of the MAC:
+
+;fin sweep in RADIANS at 25% of the chord:
 (fin-sweep_025_rad (atan (+ (tan (* (/ pi 180) (the fin-sweep)))
-						    (/ (* 0.25 (the MAC_VT)) (the MAC_VT_distance_from_center) )
+						    (/ (* 0.25 (- (the MAC_VT) (the fin-c-root))) (the MAC_VT_distance_from_center) )
 					     )
 				   )	   
 )
+;fin sweep in DEGREES at 25% of the chord:
+(fin-sweep_025_deg (* (/ 180 pi) (the fin-sweep_025_rad)))
 	
-;Therefore, for V-tail fin should be skipped:
+;the weight of all fins together:
 	(VT_weight_lb 
-					(if (eql (the tail-type) 3) 
+					(if (zerop (the number_of_fins)) 
 			 
 						0 																;V-tail case
 		     
-						(* 0.0026 														;Otherwise
+						(* (the number_of_fins)
+							0.0026 														;Otherwise
 							(expt (+ 1 (/ (the HT_ver_pos) (the fin-span)) ) 0.225) 
 							(expt (the W_dg_lb) 0.556)
 							(expt (the ultimate_load_factor) 0.536) 
@@ -215,7 +220,7 @@
 					)
 	)	
 	
-;horizontal tail weight in kg:
+;vertical tail weight in kg:
 	(VT_weight_kg (* 0.454 (the VT_weight_lb) ) )
 
 
@@ -246,7 +251,7 @@
 	
 ;wetted area - equation from adg.stanford.edu:
 	(S_wetted_wing (* 2.0 
-					 (+ 1 (* 0.2 (/ (the thickness) (the c-MAC))))
+					 (+ 1 (* 0.2 (/ (the thickness) (the c-root))))
 					 (the S_exp_wing)   
 				   )
 	) 
@@ -255,10 +260,10 @@
 ; HORIZONAL TAIL
 
 ;Reference area
-	(S_ref_HT (the S-h))
+	(S_ref_HT (the tail_area))
 
-;the reference area inside the fuselage
-(inside_y_ht (* (/ (the fuselage_radius) 4) (tan (* (/ pi 180) (the tail-sweep) )) ))
+;the reference area inside the fuselage (the chord shrinks from the root chord to the MAC over the distance between them)
+(inside_y_ht (* (/ (the fuselage_radius) 4) (/ (- (the tail-c-root) (the MAC_HT)) (the MAC_HT_distance_from_center)) ))
 
 	(S_inside_HT (* (- (* 2 (the tail-c-root)) 
 					   (the inside_y_ht)
@@ -275,7 +280,7 @@
 	
 ;wetted area
 	(S_wetted_HT (* 2.0 
-					(+ 1 (* 0.2 (/ (the tail-thickness) (the MAC_HT))))
+					(+ 1 (* 0.2 (/ (the tail-thickness) (the tail-c-root))))
 					(the S_exp_HT)   
 				 )
 	)
@@ -284,14 +289,14 @@
 ;VERTICAL TAIL
 
 ;reference area
-	(S_ref_VT (the S-v))
+	(S_ref_VT (* (the number_of_fins) (the S-v)))
 		   
 ;exposed area
    (S_exp_VT (the S_ref_VT))
 
 ;wetted area
 	(S_wetted_VT (* 2.0
-					(+ 1 (* 0.2 (/ (the fin-thickness) (the MAC_VT))) )
+					(+ 1 (* 0.2 (/ (the fin-thickness) (the fin-c-root))) )
 					(the S_exp_VT) 
 				 )
 	)
@@ -303,20 +308,14 @@
 
 ; W I N G
 
-;wing sweep in DEGREES at 50% of the MAC:
-(wing-sweep_050_deg (* (/ 180 pi) 
-				   (atan (+ (tan (* (/ pi 180) (the sweep)))
-						    (/ (* 0.50 (the c-MAC)) (the MAC_distance_from_root) )
-					     )
-				   )
-				)
-)
-;wing sweep in RADIANS at 50% of the MAC:
-(wing-sweep_050_rad (atan (+ (tan (* (/ pi 180) (the sweep)))
-						     (/ (* 0.50 (the c-MAC)) (the MAC_distance_from_root) )
+;wing sweep in RADIANS at 50% of the chord, from the root to the tip (the kink is ignored):
+(wing-sweep_050_rad (atan (- (tan (* (/ pi 180) (the sweep)))
+						     (/ (* 0.50 (the c-root) (- 1 (the taper))) (the semi-span) )
 					      )
 					)	   
 )
+;wing sweep in DEGREES at 50% of the chord:
+(wing-sweep_050_deg (* (/ 180 pi) (the wing-sweep_050_rad)))
 
 ;Prandtl-Glauert compressibility factor for the wing
 	(beta_wing (if (< (the Mach) 1.0)
@@ -420,20 +419,14 @@
 )
 
 
-;tail sweep in DEGREES at 50% of the MAC:
-(tail-sweep_050_deg (* (/ 180 pi) 
-			   (atan (+ (tan (* (/ pi 180) (the tail-sweep)))
-						(/ (* 0.50 (the MAC_HT)) (the MAC_HT_distance_from_center) )
-					 )
-				)
-		    )
-)
-;tail sweep in RADIANS at 50% of the MAC:
+;tail sweep in RADIANS at 50% of the chord:
 (tail-sweep_050_rad (atan (+ (tan (* (/ pi 180) (the tail-sweep)))
-						(/ (* 0.50 (the MAC_HT)) (the MAC_HT_distance_from_center) )
+						(/ (* 0.50 (- (the MAC_HT) (the tail-c-root))) (the MAC_HT_distance_from_center) )
 					 )
 				)	   
 )
+;tail sweep in DEGREES at 50% of the chord:
+(tail-sweep_050_deg (* (/ 180 pi) (the tail-sweep_050_rad)))
 	
 ;lift gradient for the tail in [1/rad]
 	(cl-alpha_tail_rad ( / (* 2 pi (the tail-ar_CL)) 
@@ -582,11 +575,13 @@
 		   
 ; W I N G   and   F U S E L A G E   contribution:
 		   
-;distance from the nose of the airplane (the foremost part of the fuselage) to the wing's leading edge at the root section - near the fuselage:
+;distance from the nose of the airplane (the foremost part of the fuselage) to the wing's leading edge at the root section - near the fuselage
+;(the leading edge of the root section lies half a root chord in front of the wing_position):
 		   (l_fn (+ (* (the fuselage_diameter) (the slenderness_ratio_nose))
 					(+ (* 0.5  (the fuselage_cylinder_length))				     		      
 					   (* (the fuselage_radius) (tan (* (/ pi 180) (the sweep))))
 					   (* -1 (the wing_position))	
+					   (* -0.5 (the c-root))
 					)
 				 )
 			)
@@ -595,9 +590,9 @@
 (geometric_chord (/ (the total_wing_surface) (the total-span)))
 
 
-;wing sweep in RADIANS at 25% of the MAC:
-(wing-sweep_025_rad (atan (+ (tan (* (/ pi 180) (the sweep)))
-						     (/ (* 0.25 (the c-MAC)) (the MAC_distance_from_root) )
+;wing sweep in RADIANS at 25% of the chord, from the root to the tip (the kink is ignored):
+(wing-sweep_025_rad (atan (- (tan (* (/ pi 180) (the sweep)))
+						     (/ (* 0.25 (the c-root) (- 1 (the taper))) (the semi-span) )
 					      )
 					)	   
 )
@@ -649,15 +644,17 @@
 		 )
 	)
 
-;longitudinal translation of the engines that are PODDED to the  wings (2, 3 or 4) - (for 3 engines podded are 2 and the 3rd will be considered later):
+;longitudinal translation of the engines that are PODDED to the  wings (2, 3 or 4) - (for 3 engines podded are 2 and the 3rd will be considered later)
+;the same as in engines.lisp, where the pair of a 3-engine configuration hangs a bit further aft:
+	(eng_long_0 (+ (/ (the c-root) (if (eql (the engine_number) 3) 2.5 2.0)) (the wing_position)))
 ;inboard:
 	(eng_long_1
-	  (+ (- (+ (/ (the c-root) 2.5) (the wing_position)) (* (tan (* (the sweep) (/ pi 180)))	  
+	  (+ (- (the eng_long_0) (* (tan (* (the sweep) (/ pi 180)))	  
 	  ;spanwise translation:
 	  (* (the semi-span) (* (/ 1 (+ 5 (/ (the engine_number) 2))) 2) ) )) (/ (the engine_length) 2) ) )
 ;outboard:
 	(eng_long_2
-	  (+ (- (+ (/ (the c-root) 2.5) (the wing_position)) (* (tan (* (the sweep) (/ pi 180)))	  
+	  (+ (- (the eng_long_0) (* (tan (* (the sweep) (/ pi 180)))	  
 	  ;spanwise translation:
 	  (* (the semi-span) (* (/ 1 (+ 5 (/ (the engine_number) 2))) 4) ) )) (/ (the engine_length) 2) ) )
 
@@ -677,7 +674,7 @@
 	)
 
 ;3rd engine - PODDED - the distance from the 25%MAC to the 3rd engine's end:
-	(ln_3rd_podded (* -1 (+ (the 3_rd_engine) (/ (the engine_length) 2) ) ))
+	(ln_3rd_podded (* -1 (+ (- (the 3_rd_engine) (* 0.2 (the engine_length))) (/ (the engine_length) 2) ) ))
 
 	
 	
@@ -925,12 +922,22 @@
 					(the X_AC_nacelles) 
 					(the X_AC_jet)))
 
-;Tailles aircraft - without normalization:
+;Tailles aircraft - without normalization, measured from the leading edge of the MAC:
 	(Xac_un-normal (* (the X_AC_normal)
 					  (the c-MAC)))
 
+;leading edge of the MAC in global coordinates: the wing_position puts the quarter-chord point of the MAC
+;at the middle of the fuselage cylinder (engines podded) or 10% of its length behind it (engines mounted):
+	(MAC_leading_edge (- (ecase (the engines_podded_0_mounted_1)
+								(0 0)
+								(1 (* 0.1 (the fuselage_cylinder_length)))
+						 )
+						 (* 0.25 (the c-MAC))
+					  )
+	)
+
 ; Xac point in global coordinates
-    (AC (make-point 0 (the Xac_un-normal) 0))	
+    (AC (make-point 0 (+ (the MAC_leading_edge) (the Xac_un-normal)) 0))	
 	
 	
 ; 6) The allowed most aft CG position which complies with the longitudinal static stability:
@@ -956,7 +963,7 @@
 				)
 	)
 
-;Xcg - un-normalized with c-MAC - global system:
+;Xcg - un-normalized with c-MAC - local system, measured from the leading edge of the MAC:
 	(Xcg (- (+ (the Xac_un-normal) 
 			   
 			   (* (/ (the cl-alpha_tail_rad) 
@@ -979,7 +986,7 @@
 
 
 ; Xcg point in global coordinates
-   (CG (make-point 0 (the Xcg) 0))
+   (CG (make-point 0 (+ (the MAC_leading_edge) (the Xcg)) 0))
 
 	
 	

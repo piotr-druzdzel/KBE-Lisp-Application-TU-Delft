@@ -1,3 +1,6 @@
+;The arm of the horizontal tail: the distance between the quarter-chord points of the mean aerodynamic
+;chords (MAC) of the wing and of the tail, on the geometry that airplane.lisp draws (see tail-root-center).
+;The arm depends on the size of the tail and the size of the tail on the arm, therefore both are iterated.
 
 (defun l-h-function
 ( 
@@ -6,294 +9,99 @@
 	fuselageaftconelength	;fuselage aft cone length
 	
 	totalwingsurface		;total wing surface
-	
+	totalspan
 	cMAC 
+	
 	tailar 
 	tailtaper 
 	
 	Vh 
+	Vv						;for the V-tail, which has to provide the vertical area as well
 	
 	enginespodded0mounted1
 	tailtype
-	Sv				;for the V-tail
 	
-	finsweep		;for the T- tail and Cruciform
-	finspan			;for the T- tail and Cruciform
+;the fin carries the T-tail and the cruciform tail, its geometry is used for these two only:
+	finsweep
+	finspan
+	fincroot
+	finstagger				;how far the fin is moved forward [m]
 	
-	cruciform		;for the cruciform only
-
+	cruciform				;for the cruciform only: the height of the tail as a fraction of the fin span
 )
 
 
 (let 
 	(
-		(discrepancy 							10) 
-		(MAC_HT_distance_from_center-initial 	10)
-		(MAC_HT-initial 						10) 
-		(l-h 									10)
+		(discrepancy					10) 
+		(MAC_HT_distance_from_center 	10)
+		(MAC_HT							10) 
+		(tail-c-root					10)
+		
+		(fuselage-end 		(+ (* 0.50 fuselagecylinderlength) fuselageaftconelength))
+		
+;the quarter-chord point of the wing's MAC, see wing_position in airplane.lisp:
+		(wing-quarter-MAC 	(ecase enginespodded0mounted1
+								(0 0)
+								(1 (* 0.10 fuselagecylinderlength))
+							)
+		)
+		
+		leading-edge l-h S-h S-v tail-area tail-semi-span tail-c-tip previous-distance
 	)
 
-(loop 
-   
-    with S-h				;for every tail including V-tail thereby making use of S-h-normal (conventional one)
-	with S-h-normal			;for every tail except V-tail
+(loop while (> discrepancy 0.0001) do
+
+;the leading edge of the root section lies half a root chord in front of tail-root-center:
+	(setq leading-edge
+		(ecase tailtype
+		
+;conventional, V-tail, C-tail and H-tail - on the aft cone:
+			((0 3 4 5)	(- fuselage-end (* 1.5 tail-c-root)))
+			
+;T-tail - at 90 % of the height of the fin:
+			(1	(+ fuselage-end (- finstagger) (* -0.90 fincroot) (* 0.90 finspan (tan (* (/ pi 180) finsweep))) (* -0.5 tail-c-root)))
+			
+;cruciform - at the given height of the fin:
+			(2	(+ fuselage-end (- finstagger) (* -0.85 fincroot) (* cruciform finspan (tan (* (/ pi 180) finsweep))) (* -0.5 tail-c-root)))
+		)
+	)
+
+	(setq l-h (+ leading-edge
+				 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center)
+				 (* 0.25 MAC_HT)
+				 (- wing-quarter-MAC)
+			  )
+	)
+
+	(setq S-h (/ (* Vh totalwingsurface cMAC) l-h))
 	
-    with total-tail-span
-	with tail-semi-span
-    with tail-c-root  = 10
-    with tail-c-tip
-    with MAC_HT_distance_from_center 				
-    with MAC_HT 
-
-while (> discrepancy 0.0001)  do
-
-
-(setq l-h 
-
-(ecase tailtype
-
-(0 ;conventional
-
-(ecase enginespodded0mounted1
-
-	(0
-			(+  
-				(* 0.50 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-			)
+;a V-tail provides both areas with one pair of surfaces, see tail_area in airplane.lisp:
+	(setq S-v (/ (* Vv totalwingsurface totalspan) l-h))
+	(setq tail-area (if (eql tailtype 3)
+						(+ S-h S-v)
+						S-h
+					)
 	)
 
-	(1
-			(+  
-				(* 0.40 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-			)
-	)
-;end of podded or mounted engines ecase:	
-)
-;end of conventional ecase:
-)
+	(setq tail-semi-span (/ (sqrt (* tail-area tailar)) 2))
+	(setq tail-c-root (/ tail-area (* tail-semi-span (+ 1 tailtaper))))
+	(setq tail-c-tip  (* tail-c-root tailtaper))
 
-
-(1 ;T-tail
-
-(ecase enginespodded0mounted1
-
-	(0
-			(+  
-				(* 0.50 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-				
-				(*  1 (* (tan (* (/ pi 180) finsweep))  0.90 finspan ))
-			)
-	)
-
-	(1
-			(+  
-				(* 0.40 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-				
-				(*  1 (* (tan (* (/ pi 180) finsweep))  0.90 finspan ))
-			)
-	)
-;end of podded or mounted engines ecase:	
-)
-;end of T-tail ecase:
-)
-
-
-
-(2 ;cruciform
-
-(ecase enginespodded0mounted1
-
-	(0
-			(+  
-				(* 0.50 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-				
-				(*  1 (* (tan (* (/ pi 180) finsweep))  cruciform finspan ))
-			)
-	)
-
-	(1
-			(+  
-				(* 0.40 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-				
-				(*  1 (* (tan (* (/ pi 180) finsweep))  cruciform finspan ))
-			)
-	)
-;end of podded or mounted engines ecase:	
-)
-;end of cruciform ecase:
-)
-
-
-(3 ;V-tail
-
-(ecase enginespodded0mounted1
-
-	(0
-			(+  
-				(* 0.50 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-			)
-	)
-
-	(1
-			(+  
-				(* 0.40 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-			)
-	)
-;end of podded or mounted engines ecase:	
-)
-;end of V-tail ecase:
-)
-
-
-
-(4 ;C-tail
-
-(ecase enginespodded0mounted1
-
-	(0
-			(+  
-				(* 0.50 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-			)
-	)
-
-	(1
-			(+  
-				(* 0.40 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-			)
-	)
-;end of podded or mounted engines ecase:	
-)
-;end of C-tail ecase:
-)
-
-(5 ;H-tail
-
-(ecase enginespodded0mounted1
-
-	(0
-			(+  
-				(* 0.50 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-			)
-	)
-
-	(1
-			(+  
-				(* 0.40 fuselagecylinderlength)
-				(*  1 fuselageaftconelength)
-				(* -1.0 tail-c-root)
-				
-				(*  1 (* 0.25 MAC_HT-initial))
-			    (*  1 (* (tan (* (/ pi 180) tailsweep)) MAC_HT_distance_from_center-initial))
-			)
-	)
-;end of podded or mounted engines ecase:	
-)
-;end of H-tail ecase:
-)
-
-
-;end of tailtype ecase:
-)
-;end of setg l-h:
-)
+	(setq previous-distance MAC_HT_distance_from_center)
 	
+	(setq MAC_HT_distance_from_center (/ (* 2 tail-semi-span (+ (* 1/2 tail-c-root) tail-c-tip)) 
+										 (* 3 (+ tail-c-root tail-c-tip))))
 
-	
-	
-	
-(setq S-h-normal (/ (* Vh totalwingsurface cMAC) l-h))
+	(setq MAC_HT (- tail-c-root (/ (* 2 (- tail-c-root tail-c-tip) (+ (* 1/2 tail-c-root) tail-c-tip)) 
+								   (* 3 (+ tail-c-root tail-c-tip)))))
 
-(setq S-h (if (eql tailtype 3)
-								(* 0.5 (+ S-h-normal Sv) )
-								S-h-normal
-		  )
-)
-
-
-(setq total-tail-span (sqrt (* S-h tailar)) )
-(setq tail-semi-span  (/ total-tail-span 2) )
-
-(setq tail-c-root (/ S-h (* tail-semi-span (+ 1 tailtaper)) ) ) ;correct, careful - onyl half of S_HT is included so we take tail-semi-span, NOT tail-total-span!
-(setq tail-c-tip  (* tail-c-root tailtaper ) )
-
-
-
-
-(setq MAC_HT_distance_from_center (/ (* 2 tail-semi-span (+ (* 1/2 tail-c-root) tail-c-tip)) 
-								     (* 3 (+ tail-c-root tail-c-tip)) ) )
-								
-
-(setq MAC_HT (- tail-c-root (/ (* 2 (- tail-c-root tail-c-tip) (+ (* 1/2 tail-c-root) tail-c-tip)) 
-							   (* 3 (+ tail-c-root tail-c-tip)) )))
-
-							   
-							   
-							   
-;CHECK !!!
-(setq discrepancy ( abs(/ (- MAC_HT_distance_from_center-initial     MAC_HT_distance_from_center) 
-							 MAC_HT_distance_from_center-initial ))) 
-
-;ascribe updated value: 
-(setq MAC_HT_distance_from_center-initial  MAC_HT_distance_from_center)
-(setq MAC_HT-initial  					   MAC_HT)
-
-collect l-h
+	(setq discrepancy (abs (/ (- previous-distance MAC_HT_distance_from_center) previous-distance)))
 
 ;end of loop:
 )
 
-(return-from l-h-function l-h)
+l-h
 
 ;end of let:
 )

@@ -3,12 +3,12 @@
 
 ;;---------------------Attention! Read this first----------------------------------------------------------------------------------------------------------
 
-;; In order to make this example work, you should specify the exact path of the supplied xfoil-program.
-;; This program is located in the supplied set of files, with the relative path ~\Xfoil GDL Capability Module\source\Xfoil. You are free to place this code at any place on your hard-drive, as long as you make sure that the parameter *xfoil-folder*, defined below, matches this path.
+;; XFOIL is not part of the repository: place xfoil.exe in the folder xfoil/ next to this file
+;; (see xfoil/README.md). *xfoil-folder* below points there.
 
-;; Please update the parameter *xfoil-folder* below as required
-
-(defparameter *xfoil-folder* "C:/Users/Simon/Desktop/check_27_PDFs/source/Xfoil/")  ;; defines a parameter in global memory that describes the path (location on computer) of where the xfoil.exe file is located (NB: don't forget the "/" at the end)
+(defparameter *xfoil-folder*  ;; the folder that holds xfoil.exe: xfoil/ next to this file
+  (or (probe-file (merge-pathnames "xfoil/" (make-pathname :name nil :type nil :defaults (glisp:source-pathname))))
+      (error "The folder xfoil/ was not found next to example_xfoil.lisp. Compile and load the file, do not evaluate it from the editor.")))
 
 ;;----------------------------------------------------------------------------------------------------------------------------------------
 
@@ -20,11 +20,11 @@
 
 :input-slots
 (
-xfoil_wing_3D_points
-xfoil_tail_3D_points
-xfoil_fin_3D_points
+(xfoil_wing_3D_points nil)
+(xfoil_tail_3D_points nil)
+(xfoil_fin_3D_points nil)
 
-xfoil_wing_tail_fin
+xfoil_wing_tail_fin		;which of the three is analysed: 0 -> wing, 1 -> tail, 2 -> fin
 
 )
 
@@ -68,23 +68,25 @@ xfoil_wing_tail_fin
 
 
 :objects
-(;; a generic example curve is constructed here from a set of b-spline control-points. For the xfoil capability module, any curve object that represents an airfoil can be used as input (-> :curve-in )
- (airfoil-curve-object 	:type 'b-spline-curve
+(;; the curve is constructed here through the points of the section. For the xfoil capability module, any curve object that represents an airfoil can be used as input (-> :curve-in )
+ (airfoil-curve-object 	:type 'fitted-curve
 		       
-						:control-points 
+						:points 
 										(the x_foil_points)
  )
 
  
 ;; xfoil class to obtain a set of polars for one airfoil for a given range of alpha's (Cl-alpha, Cd-alpha, Cm-alpha, Xtr-alpha)
- (xfoil-polar :type 'xfoil-analysis-polar         
+ (xfoil-polar :type 'section-polar    ;; the points of the section are written without resampling, see xfoil-section-polar.lisp
+	      :section-points (the x_foil_points)
 	      :curve-in (the airfoil-curve-object) ;; specify the 2D airfoil curve object that you want to analyze: should be defined in x-y plane, 
 	                                           ;; chord parallel to x-axis, LE pointing to the negative x-direction
 	      
 	      :data-folder *xfoil-folder*  ;;specify the location of the xfoil.exe program file
 	      :mach-number 0
 	      :reynolds-number 10E6
-	      :lower-alfa -10                ;; starting alpha of requested polar, [deg]
+	      :no-panels 350                 ;; thin sections need many panels around the leading edge (XFOIL allows up to 364)
+	      :lower-alfa 0                  ;; starting alpha of requested polar, [deg] - with attached flow
 	      :upper-alfa 30                 ;; final alpha of requested polar, [deg]
 	      :alfa-increment 0.5)           ;; alpha increment of requested polar, [deg]
 

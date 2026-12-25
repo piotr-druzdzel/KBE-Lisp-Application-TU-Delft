@@ -7,7 +7,7 @@
 			
 										(make-pathname 	:name nil
 														:type nil
-														:defaults excl:*source-pathname*	;; in future: (glisp:source-pathname)
+														:defaults (glisp:source-pathname)
 										)
 								 ) 
 								)  
@@ -276,7 +276,7 @@
 (tail-dihedral-init 		(nth 45 (the import-data))	 :settable) ;the dihedral angle of the HT
 (tail-dihedral 
 				(if (eql (the tail-type) 3) 
-										(* (/ 180 pi) (atan (/ (the S-v) (the S-h)) ) ) 	;true  - for the V-tail
+										(* (/ 180 pi) (atan (sqrt (/ (the S-v) (the S-h)))) ) 	;true  - for the V-tail
 										(the tail-dihedral-init)							;false - for any other type 
 				)
 )
@@ -325,7 +325,6 @@
 )
 
 (xfoil-cutting-showing		(nth 75 (the import-data))	:settable)	;0 -> hide, 1 -> show
-(xfoil_wing_tail_fin		(nth 77 (the import-data))	:settable)	;0 -> wing, 1 -> tail, 2-> fin
 
 )
 
@@ -382,7 +381,7 @@
 (outer_wing_length (- (the semi-span) (the inner_wing_length) ))
 
 ;MAC_outer's distance from the root:
-(MAC_outer_distance_from_root (+ (the inner_wing_length) (the MAC_inner_distance_from_root) ))
+(MAC_outer_distance_from_root (+ (the inner_wing_length) (/ (* 2 (the outer_wing_length) (+ (* 1/2 (the c-kink)) (the c-tip))) (* 3 (+ (the c-kink) (the c-tip)))) ))
 
 
 ;WING SURFACES:
@@ -484,6 +483,11 @@
 ;5 H
 
 
+;the horizontal tail is attached to the fin (T-tail, cruciform) or the fins to the horizontal tail (C-tail, H-tail):
+(tail-on-fin? (member (the tail-type) '(1 2)))
+(fins-on-tail? (member (the tail-type) '(4 5)))
+
+
 ;volume coefficients based upon the provided support package: 
 (V-h (ecase (the engines_podded_0_mounted_1)
 	  (0 
@@ -516,19 +520,23 @@
 			(the fuselage_aft_cone_length)		;defined - constant throughout the iter
 			
 			(the total_wing_surface)			;defined - constant throughout the iter				;
+			(the total-span)
 			
 			(the c-MAC)							;defined - constant throughout the iter
 		    (the tail-ar) 						;defined - constant throughout the iter
 			(the tail-taper) 					;defined - constant throughout the iter
 			
 			(the V-h) 							;defined - constant throughout the iter (statistics)
+			(the V-v) 							;defined - constant throughout the iter (statistics) - for V-tail
 
 			(the engines_podded_0_mounted_1)	;defined - constant throughout the iter
-			(the tail-type)						;defined - constant throughout the iter - for V-tail purpose - to make S-h bigger to avoid undersizing
-			(the S-v)							;computed - input - for V-tail
+			(the tail-type)						;defined - constant throughout the iter
 			
-			(the fin-sweep)						;defined - constant throughout the iter
-			(the fin-span)						;computed - input - for T-tail and cruciform
+;the fin is asked for only when it carries the tail, otherwise its size might depend on the tail (C-tail, H-tail, V-tail):
+			(the fin-sweep)
+			(if (the tail-on-fin?) (the fin-span) 0)	;computed - input - for T-tail and cruciform
+			(if (the tail-on-fin?) (the fin-c-root) 0)
+			(* (the fuselage_aft_cone_length) (the stagger))
 			
 			(the cruciform)						;defined - constant throughout the iter
 	)
@@ -536,6 +544,10 @@
 
 
 (l-v 
+	(if (eql (the tail-type) 3)
+	
+			(the l-h)							;V-tail - one pair of surfaces, thus one arm
+			
 	(l-v-function 
 			(the fuselage_cylinder_length) 		;defined - constant throughout the iter
 			(the fuselage_aft_cone_length)		;defined - constant throughout the iter
@@ -546,6 +558,7 @@
 			(the fin-ar)						;defined - constant throughout the iter
 			(the fin-taper)						;defined - constant throughout the iter
 			(the fin-sweep) 					;defined - constant throughout the iter
+			(* (the fuselage_aft_cone_length) (the stagger))
 			
 			(the V-v) 							;defined - constant throughout the iter (statistics)
 			
@@ -554,13 +567,9 @@
 			(the tail-type)						;defined - constant throughout the iter
 			
 			(the tail-sweep)					;defined - constant throughout the iter
-			
-			; (the tail-semi-span)
-			; (the tail-ar)
-			; (the V-h)
-			; (the l-h)
-			; (the c-MAC)
-			
+			(if (the fins-on-tail?) (the tail-semi-span) 0)	;computed - input - for C-tail and H-tail
+			(if (the fins-on-tail?) (the tail-c-root) 0)
+	)
 	)
 )
 
@@ -596,12 +605,22 @@
 
 ;horizontal tail
 (tail-sweep (+ 10 (the sweep) ))
-(tail-thickness (* 0.99 (the thickness)))
+;relative to the chord, the tail is slightly thinner than the wing:
+(tail-thickness (* 0.99 (/ (the thickness) (the c-root)) (the tail-c-root)))
 
-(total-tail-span (sqrt (* (the S-h) (the tail-ar))) )
+;planform area. A surface inclined by the dihedral G works as a horizontal tail with cos^2(G) of its area and as a vertical one with
+;sin^2(G): the inclination takes its part of the angle of attack and then its part of the force (NACA Report 823). A V-tail therefore
+;needs the sum of both areas, and its dihedral divides it (see tail-dihedral):
+(tail_area (if (eql (the tail-type) 3)
+					(+ (the S-h) (the S-v))
+					(the S-h)
+			)
+)
+
+(total-tail-span (sqrt (* (the tail_area) (the tail-ar))) )
 (tail-semi-span  (/ (the total-tail-span) 2) )
 
-(tail-c-root (/ (the S-h) (* (the tail-semi-span) (+ 1 (the tail-taper))) ) ) ;correct, careful - onyl half of S_HT is included so we take tail-semi-span, NOT tail-total-span!
+(tail-c-root (/ (the tail_area) (* (the tail-semi-span) (+ 1 (the tail-taper))) ) ) ;correct, careful - onyl half of S_HT is included so we take tail-semi-span, NOT tail-total-span!
 (tail-c-tip  (* (the tail-c-root) (the tail-taper) ) )
 
 ;MAC - HT - from NASA:
@@ -618,7 +637,7 @@
 ;veritical tail
 (fin-span (sqrt (* (the S-v) (the fin-ar))))
 
-(fin-c-root (/ (* 2 (the S-v)) (* (the fin-span) (+ 1 (the tail-taper))))) ;correct, see: notebook
+(fin-c-root (/ (* 2 (the S-v)) (* (the fin-span) (+ 1 (the fin-taper))))) ;correct, see: notebook
 (fin-c-tip  (* (the fin-c-root) (the fin-taper) ) )								
 
 ;MAC - VT - from NASA:
@@ -1121,7 +1140,7 @@
 		;true:
 			(*  22632
 				(expt 2.7183
-					  (/ (* -9.81 0.02896 (- (the altitude) 11000) ) (* 8.314 288.15) )  
+					  (/ (* -9.81 0.02896 (- (the altitude) 11000) ) (* 8.314 (the temperature)) )  
 				)
 			)
 		;false:
@@ -1207,21 +1226,28 @@
 		)
 )
 
+;The profile is stretched from its own thickness to the thickness of the wing (see root-profile in wings.lisp),
+;for Q3D the same is done with the coefficients:
+	(CST-wing-drawn (mapcar #'(lambda (coefficient) (* coefficient 
+													   (/ (the thickness) (the c-root))
+													   (/ (the wing-profile chord) (the wing-profile max-thickness))))
+							(the CST-wing)))
+
 ;upper cst coefficients:
-	(cst-1  (nth 0  (the CST-wing) )) 
-	(cst-2  (nth 1  (the CST-wing) )) 
-	(cst-3  (nth 2  (the CST-wing) )) 
-	(cst-4  (nth 3  (the CST-wing) ))
-    (cst-5  (nth 4  (the CST-wing) )) 
-	(cst-6  (nth 5  (the CST-wing) )) 
+	(cst-1  (nth 0  (the CST-wing-drawn) )) 
+	(cst-2  (nth 1  (the CST-wing-drawn) )) 
+	(cst-3  (nth 2  (the CST-wing-drawn) )) 
+	(cst-4  (nth 3  (the CST-wing-drawn) ))
+    (cst-5  (nth 4  (the CST-wing-drawn) )) 
+	(cst-6  (nth 5  (the CST-wing-drawn) )) 
 
 ;lower cst coefficients:
-	(cst-7  (nth 6  (the CST-wing) )) 
-	(cst-8  (nth 7  (the CST-wing) ))
-    (cst-9  (nth 8  (the CST-wing) )) 
-	(cst-10 (nth 9  (the CST-wing) )) 
-	(cst-11 (nth 10 (the CST-wing) )) 
-	(cst-12 (nth 11 (the CST-wing) ))
+	(cst-7  (nth 6  (the CST-wing-drawn) )) 
+	(cst-8  (nth 7  (the CST-wing-drawn) ))
+    (cst-9  (nth 8  (the CST-wing-drawn) )) 
+	(cst-10 (nth 9  (the CST-wing-drawn) )) 
+	(cst-11 (nth 10 (the CST-wing-drawn) )) 
+	(cst-12 (nth 11 (the CST-wing-drawn) ))
 
 ;the function for generating the Q3D input file:   
 (Generate-Q3D-input
@@ -1455,8 +1481,8 @@
 ;fuselage_diameter-init warning:
 (fuselage_diameter-init-warning-showing
 						(if (or
-								(< (the fuselage_diameter-init) 0.5)
-								(> (the fuselage_diameter-init) 10)
+								(< (the fuselage_diameter-init) 1.25)
+								(> (the fuselage_diameter-init) 7)
 							)
 							
 							1	;true  -> show warning
@@ -1583,7 +1609,7 @@
 (
 	(iges-out-generation! ()
     
-		(with-format (iges "C:/Users/Simon/Desktop/check_27_PDFs/source/data/Airplane_IGES_Model.igs")
+		(with-format (iges (merge-pathnames "Airplane_IGES_Model.igs" (the data-folder)))
 			(write-the  cad-output-tree)
 		)
 	)

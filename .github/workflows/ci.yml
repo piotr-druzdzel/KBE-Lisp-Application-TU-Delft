@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tools:
+    name: Scripts, stored results, README
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: tools/uv.lock
+
+      - name: Install exactly what the lockfile says, and the library Open CASCADE needs
+        run: |
+          sudo apt-get update && sudo apt-get install --yes --no-install-recommends libgl1
+          uv sync --locked
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Test
+        run: uv run pytest
+
+  # The application itself: six aircraft, each with six types of tail and two positions of the fin.
+  application:
+    name: Application on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: tools/uv.lock
+
+      - name: Build Gendl, XFOIL and the application
+        run: make image
+
+      - name: Run it for all aircraft and tails
+        run: make -j4 runs
+
+      - name: Compare with the stored results
+        working-directory: tools
+        run: |
+          sudo apt-get update && sudo apt-get install --yes --no-install-recommends libgl1
+          uv sync --locked
+          uv run pytest tests/test_runs.py

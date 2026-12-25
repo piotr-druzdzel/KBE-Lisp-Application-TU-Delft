@@ -27,6 +27,11 @@ spanwise-position-kink
 ;Beta - the angle of the second triangle (starting from the trailing edge)
 (betha_1 (* (atan (/ 1 5.0)) (/ 180 pi) )) ;careful - approximately from what can be concludeed from the slide 15 - support package 	! ! !
 
+;The length of the wake along the fuselage: from the trailing edge past the tail; the boundary that starts
+;at the leading edge of the root ends at the same place:
+(length_TE (* 0.55 (the fuselage_total_length)))
+(length_LE (+ (the length_TE) (the c-root)))
+
 
 
 ;P O I N T S:
@@ -67,7 +72,8 @@ spanwise-position-kink
 
 ;trailing edge, kink profile:
 	(P_TE_3 (translate (the P_TE_2)
-				:right (* (the spanwise-position-kink) (the semi-span))
+				:top   (* (the spanwise-position-kink) (the semi-span) (sin (* (/ pi 180) (the dihedral))))
+				:right (* (the spanwise-position-kink) (the semi-span) (cos (* (/ pi 180) (the dihedral))))
 			)
 	)
 
@@ -78,14 +84,14 @@ spanwise-position-kink
 
 ;end of wake - root - leading e. - connecting with P_LE_0:
 	(P_EW_0 (translate (the P_LE_0)
-				:rear  (+ (* 0.55 (the fuselage_total_length)) (* (the semi-span) (tan (* (/ pi 180) (the sweep))) ) (the c-root) )
-				:top   (* (* 0.55 (the fuselage_total_length)) (tan (* (the alpha_1) (/ pi 180) )) )
+				:rear  (the length_LE)
+				:top   (* (the length_LE) (tan (* (the alpha_1) (/ pi 180) )) )
 			)
 	)
 ;end of wake - root - trailing e. - connecting with P_TE_2:
-	(P_EW_2 (translate (the P_LE_0)
-				:rear  (+ (* 0.55 (the fuselage_total_length)) (* (the semi-span) (tan (* (/ pi 180) (the sweep))) ) (the c-root) )
-				:top   (* (* 0.55 (the fuselage_total_length)) (tan (* (the betha_1) (/ pi 180) )) )
+	(P_EW_2 (translate (the P_TE_2)
+				:rear  (the length_TE)
+				:top   (* (the length_TE) (tan (* (the betha_1) (/ pi 180) )) )
 			)
 	)	
 	
@@ -93,14 +99,14 @@ spanwise-position-kink
 
 ;end of wake - tip - leading e. - connecting with P_LE_1:
 	(P_EW_1 (translate (the P_LE_1)
-				:rear  (+ (* 0.55 (the fuselage_total_length)) (* (the semi-span) (tan (* (/ pi 180) (the sweep))) ) (the c-root) )
-				:top   (* (* 0.55 (the fuselage_total_length)) (tan (* (the alpha_1) (/ pi 180) )) )
+				:rear  (the length_LE)
+				:top   (* (the length_LE) (tan (* (the alpha_1) (/ pi 180) )) )
 			)
 	)	
 ;end of wake - tip - trailing e. - connecting with P_TE_4:
 	(P_EW_4 (translate (the P_TE_4)
-				:rear  (+ (* 0.55 (the fuselage_total_length)) (* (the semi-span) (tan (* (/ pi 180) (the sweep))) ) )
-				:top   (* (* 0.55 (the fuselage_total_length)) (tan (* (the betha_1) (/ pi 180) )) )
+				:rear  (the length_TE)
+				:top   (* (the length_TE) (tan (* (the betha_1) (/ pi 180) )) )
 			)
 	)	
 
@@ -108,8 +114,8 @@ spanwise-position-kink
 
 ;end of wake - kink - trailing e. - connecting with P_TE_4:
 	(P_EW_3 (translate (the P_TE_3)
-				:rear  (+ (* 0.55 (the fuselage_total_length)) (* (the semi-span) (tan (* (/ pi 180) (the sweep))) ))
-				:top   (* (* 0.55 (the fuselage_total_length)) (tan (* (the betha_1) (/ pi 180) )) )
+				:rear  (the length_TE)
+				:top   (* (the length_TE) (tan (* (the betha_1) (/ pi 180) )) )
 			)
 	)	
 
@@ -137,7 +143,8 @@ spanwise-position-kink
 
 ;trailing edge, kink profile:
 	(P_TE_R3 (translate (the P_TE_2)
-				:left (* (the spanwise-position-kink) (the semi-span))
+				:top   (* (the spanwise-position-kink) (the semi-span) (sin (* (/ pi 180) (the dihedral))))
+				:left  (* (the spanwise-position-kink) (the semi-span) (cos (* (/ pi 180) (the dihedral))))
 			)
 	)	
 	
@@ -148,14 +155,14 @@ spanwise-position-kink
 
 ;end of wake - tip - leading e. - connecting with P_LE_1:
 	(P_EW_R1 (translate (the P_LE_R1)
-				:rear  (+ (* 0.55 (the fuselage_total_length)) (* (the semi-span) (tan (* (/ pi 180) (the sweep))) ) (the c-root) )
-				:top   (* (* 0.55 (the fuselage_total_length)) (tan (* (the alpha_1) (/ pi 180) )) )
+				:rear  (the length_LE)
+				:top   (* (the length_LE) (tan (* (the alpha_1) (/ pi 180) )) )
 			)
 	)	
 ;end of wake - tip - trailing e. - connecting with P_TE_4:
 	(P_EW_R4 (translate (the P_TE_R4)
-				:rear  (+ (* 0.55 (the fuselage_total_length)) (* (the semi-span) (tan (* (/ pi 180) (the sweep))) ) )
-				:top   (* (* 0.55 (the fuselage_total_length)) (tan (* (the betha_1) (/ pi 180) )) )
+				:rear  (the length_TE)
+				:top   (* (the length_TE) (tan (* (the betha_1) (/ pi 180) )) )
 			)
 	)	
 	
@@ -163,8 +170,8 @@ spanwise-position-kink
 	
 ;end of wake - kink - trailing e. - connecting with P_TE_4:
 	(P_EW_R3 (translate (the P_TE_R3)
-				:rear  (+ (* 0.55 (the fuselage_total_length)) (* (the semi-span) (tan (* (/ pi 180) (the sweep))) ))
-				:top   (* (* 0.55 (the fuselage_total_length)) (tan (* (the betha_1) (/ pi 180) )) )
+				:rear  (the length_TE)
+				:top   (* (the length_TE) (tan (* (the betha_1) (/ pi 180) )) )
 			)
 	)	
 	

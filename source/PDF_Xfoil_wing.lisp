@@ -75,7 +75,7 @@
 			
 			:projection-vector (getf *standard-views* :top)
 			
-			:object-roots (list (the PDF_wing_values xfoil-polar CL-alpha-plot))
+			:object-roots (list (the X-foil-wing xfoil-polar CL-alpha-plot))
 			
 			:length (/ (the length) 3)
 			:width  (/ (the width) 1)
@@ -90,7 +90,7 @@
 			
 			:projection-vector (getf *standard-views* :top)
 			
-			:object-roots (list (the PDF_wing_values airfoil-curve-object))
+			:object-roots (list (the X-foil-wing airfoil-curve-object))
 			
 			:length (/ (the length) 3)
 			:width  (/ (the width) 1)
@@ -158,7 +158,7 @@
 (
 	(pdf-xfoil-wing-gen! ()
 			
-			(let ((output-path "C:/Users/Simon/Desktop/check_27_PDFs/source/data/Xfoil_wing.pdf"))
+			(let ((output-path (merge-pathnames "Xfoil_wing.pdf" *data-folder*)))
 			
 				(with-format (pdf output-path
 								:page-length (the page-length)

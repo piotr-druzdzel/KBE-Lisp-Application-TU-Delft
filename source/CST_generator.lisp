@@ -7,7 +7,9 @@
 	CST
 	(N1 0.5)
 	(N2 1.0)
-	(x-coordinates (list-of-numbers 0 1 0.01))
+;101 points from 0 to 1, closer together at both edges - the nose of the profile is small and round:
+	(x-coordinates (mapcar #'(lambda (index) (/ (- 1 (cos (* pi (/ index 100)))) 2))
+						   (list-of-numbers 0 100)))
 )
 
 :computed-slots

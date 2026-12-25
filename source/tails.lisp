@@ -182,6 +182,9 @@ fin_number
 	(length (the fin-c-root))
 	(height (the fin-thickness))
 
+;the thickness is given at the root, the other sections keep it relative to their own chord:
+	(relative-thickness (/ (the fin-thickness) (the fin-c-root)))
+
 	
 ;the center of the fin must strictly depend on the type of tail
 ;for case 0 - conventional, case 1 - T-tail, case 2 - cruciform, case 3 - V-tail it will be standard - thus center of the box will be half the fin-span
@@ -268,7 +271,7 @@ fin_number
 			:type 'boxed-curve
 			
 			:curve-in (the fin-profile)
-			:scale-y (/ (the fin-thickness) (the fin-profile max-thickness))
+			:scale-y (/ (* (the relative-thickness) (the fin-c-tip)) (the fin-profile max-thickness))
 			:scale-x (/ (the fin-c-tip) (the fin-profile chord))
 
 ;;according to the sweep given at the input, the rear translation of the (center?) of the tip:
@@ -283,7 +286,7 @@ fin_number
 		:type 'boxed-curve
 		
 		:curve-in (the fin-profile)
-		:scale-y (/ (the fin-thickness) (the fin-profile max-thickness))
+		:scale-y (/ (* (the relative-thickness) (the MAC_VT)) (the fin-profile max-thickness))
 		:scale-x (/ (the MAC_VT) (the fin-profile chord))				
 	    
 		:orientation (the fin-root-profile orientation)
@@ -404,6 +407,9 @@ MAC_HT
 (length (the tail-c-root))
 (height (the tail-thickness))
 
+;the thickness is given at the root, the other sections keep it relative to their own chord:
+(relative-thickness (/ (the tail-thickness) (the tail-c-root)))
+
 ;wingbox center itself is in the middle of the wing in the spanwise direction:
 (center (translate-along-vector (the tail-root-point)
 												(the (face-normal-vector :right))
@@ -438,7 +444,7 @@ MAC_HT
 			
 			:curve-in (the tail-profile)
 			
-			:scale-y (/ (the tail-thickness) (the tail-profile max-thickness))
+			:scale-y (/ (* (the relative-thickness) (the tail-c-tip)) (the tail-profile max-thickness))
 			:scale-x (/ (the tail-c-tip) (the tail-profile chord))
 			
 			:center (translate (the (edge-center :right :front))
@@ -453,7 +459,7 @@ MAC_HT
 		
 		:curve-in (the tail-profile)
 		
-		:scale-y (/ (the tail-thickness) (the tail-profile max-thickness))
+		:scale-y (/ (* (the relative-thickness) (the MAC_HT)) (the tail-profile max-thickness))
 		:scale-x (/ (the MAC_HT) (the tail-profile chord))				
 		
 		:center (translate (the  (edge-center :left :front))

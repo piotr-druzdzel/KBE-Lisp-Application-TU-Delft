@@ -1,0 +1,6 @@
+*
+!source
+!gendl
+source/data/*.pdf
+source/data/*.m
+source/data/*.igs
