@@ -88,14 +88,16 @@ and once for the fin, until the position of the tail's MAC changes by less than 
 to the next:
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 260, "minNodeWidth": 50, "rankSpacing": 30, "nodeSpacing": 30, "diagramPadding": 10}}}%%
 flowchart LR
-    start["start: tail root chord,<br/>MAC and its position = 10 m"] --> arm["tail arm l<br/>from fuselage and tail MAC"]
-    arm --> area["S = V · S_wing · c̄ / l<br/>(fin: V · S_wing · b / l)"]
-    area --> planform["tail planform from S,<br/>aspect ratio, taper, sweep"]
-    planform --> mac["spanwise position of<br/>the tail's MAC"]
-    mac --> test{"moved by less<br/>than 0.01 %?"}
+    arm["tail arm l<br/>from fuselage<br/>and tail MAC<br/>(first guess: 10 m)"] --> area["tail area S<br/>V · S_wing · c̄ / l<br/>(fin: b, not c̄)"]
+    area --> planform["planform<br/>from S, aspect<br/>ratio, taper,<br/>sweep"]
+    planform --> mac["spanwise<br/>position of the<br/>tail's MAC"]
+    mac --> test{{"moved by<br/>less than<br/>0.01 %?"}}
     test -->|no| arm
-    test -->|yes| done["tail arm and tail geometry"]
+    test -->|yes| done["tail arm<br/>and tail<br/>geometry"]
+    done ~~~ pad["...................."]:::pad
+    classDef pad fill:none,stroke:none,color:transparent
 ```
 
 The same loop handles six configurations ([`tails.lisp`](source/tails.lisp)):
