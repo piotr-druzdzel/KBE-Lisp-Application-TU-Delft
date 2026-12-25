@@ -13,7 +13,17 @@ from scipy.spatial import cKDTree
 import cad
 import vortex_lattice
 from common import AIRCRAFT, RESULTS, ROOT, TAIL_TYPES, Aircraft
-from geometry import REAR, Surface, compare, panel, planform, position_in_wake, read_surfaces, surfaces
+from geometry import (
+    REAR,
+    Surface,
+    compare,
+    panel,
+    planform,
+    position_in_wake,
+    read_surfaces,
+    rudder_in_clean_air,
+    surfaces,
+)
 
 each_aircraft = pytest.mark.parametrize("aircraft", AIRCRAFT, ids=lambda a: a.folder)
 CHECKS = json.loads((RESULTS / "checks.json").read_text())
@@ -153,9 +163,11 @@ def test_the_tail_study_contains_the_aircraft_itself(aircraft: Aircraft) -> None
     row = rows[g["tail-type"]]
     assert row["horizontal_area"] == pytest.approx(g["tail_area"], abs=1e-3)
     assert row["horizontal_arm"] == pytest.approx(g["l-h"], abs=1e-3)
+    assert row["horizontal_weight_kg"] == pytest.approx(sizing["analysis"]["ht_weight_kg"], abs=0.01)
     if inputs(aircraft)["stagger_VT"] == 0:
-        height = position_in_wake(read_surfaces(aircraft.results / "surfaces.json"), sizing)
-        assert row["position_in_wake"] == pytest.approx(height, abs=1e-3)
+        parts = read_surfaces(aircraft.results / "surfaces.json")
+        assert row["position_in_wake"] == pytest.approx(position_in_wake(parts, sizing), abs=1e-3)
+        assert row["rudder_in_clean_air"] == pytest.approx(rudder_in_clean_air(parts, sizing), abs=1e-3)
 
 
 def test_the_six_tails_of_the_747_are_drawn_with_the_areas_of_the_study() -> None:

@@ -134,5 +134,87 @@
     "vortex_lattice": 0.3848
    }
   }
+ },
+ "xfoil": {
+  "NACA 0006": {
+   "application": {
+    "cl_max": 1.5835,
+    "stall_angle": 16.0
+   },
+   "wind_tunnel": {
+    "cl_max": 0.92,
+    "stall_angle": 9
+   }
+  },
+  "NACA 0009": {
+   "application": {
+    "cl_max": 1.814,
+    "stall_angle": 19.0
+   },
+   "wind_tunnel": {
+    "cl_max": 1.32,
+    "stall_angle": 13
+   }
+  },
+  "NACA 1408": {
+   "application": {
+    "cl_max": 1.8393,
+    "stall_angle": 18.5
+   },
+   "wind_tunnel": {
+    "cl_max": 1.35,
+    "stall_angle": 14
+   }
+  },
+  "NACA 1410": {
+   "application": {
+    "cl_max": 1.8953,
+    "stall_angle": 19.5
+   },
+   "wind_tunnel": {
+    "cl_max": 1.51,
+    "stall_angle": 14
+   }
+  },
+  "NACA 1412": {
+   "application": {
+    "cl_max": 1.9182,
+    "stall_angle": 20.0
+   },
+   "wind_tunnel": {
+    "cl_max": 1.58,
+    "stall_angle": 15
+   }
+  },
+  "NACA 2412": {
+   "application": {
+    "cl_max": 1.9543,
+    "stall_angle": 20.5
+   },
+   "wind_tunnel": {
+    "cl_max": 1.67,
+    "stall_angle": 16
+   }
+  },
+  "NACA 2415": {
+   "application": {
+    "cl_max": 1.937,
+    "stall_angle": 20.5
+   },
+   "wind_tunnel": {
+    "cl_max": 1.63,
+    "stall_angle": 16
+   }
+  },
+  "NACA 2418": {
+   "application": {
+    "cl_max": 1.8954,
+    "stall_angle": 20.5
+   },
+   "wind_tunnel": {
+    "cl_max": 1.47,
+    "stall_angle": 14
+   }
+  }
  }
 }

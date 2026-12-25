@@ -3,10 +3,11 @@
 #   browser                     the application in a web browser, on port 9080
 #   report <input file>         everything the application says about one aircraft
 #   tail-types <input file>     the sizes of that aircraft with each of the six tail types
-# The files of the last two go to standard output as a tar archive, all messages to standard error.
+#   xfoil-check                 the maximum lift of eight airfoils that were measured in a wind tunnel
+# The files they write go to standard output as a tar archive, all messages to standard error.
 set -e
 script=$1
 export INPUT="$2" OUTPUT=/tmp/output
 mkdir -p "$OUTPUT"
 /opt/gendl/gdl/program/gdl-ccl --no-init --batch --load "gendl/$script.lisp" --eval '(ccl:quit 0)' >&2
-if [ -n "$INPUT" ]; then tar --directory "$OUTPUT" --create --file - .; fi
+if [ -n "$(ls "$OUTPUT")" ]; then tar --directory "$OUTPUT" --create --file - .; fi

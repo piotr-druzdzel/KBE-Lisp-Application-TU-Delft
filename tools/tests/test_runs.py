@@ -58,6 +58,15 @@ def test_same_tail_study(aircraft: Aircraft) -> None:
     np.testing.assert_allclose(numbers(collect.tail_study(aircraft.folder)), numbers(stored), atol=1e-3)
 
 
+def test_same_maximum_lift_of_the_measured_airfoils() -> None:
+    stored = json.loads((RESULTS / "checks.json").read_text())["xfoil"]
+    new = collect.xfoil_check()
+    assert new.keys() == stored.keys()
+    for airfoil, values in new.items():
+        for key, tolerance in (("cl_max", 0.03), ("stall_angle", 1.0)):
+            assert values["application"][key] == pytest.approx(stored[airfoil]["application"][key], abs=tolerance)
+
+
 def test_same_agreement_of_the_drawings_with_the_sizes() -> None:
     check = collect.geometry_check()
     assert check["cases"] == 72

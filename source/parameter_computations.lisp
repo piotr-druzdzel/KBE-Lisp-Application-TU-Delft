@@ -101,8 +101,14 @@
 ;tail might be other than 'all-moving':
 (K_uht 1)
 
-;fuselage width at the intesection width HT:
-(F_w (* 0.25 (the fuselage_diameter_ft)) )
+;fuselage width at the horizontal tail; a T-tail and a cruciform tail do not touch the fuselage:
+(F_w
+			(ecase (the tail-type)
+			
+				((0 3 4 5) (* 0.25 (the fuselage_diameter_ft)))
+				((1 2) 0)
+			)
+)
 
 ;ultimate load factor:
 (ultimate_load_factor (* 1.5 (the limit_load_factor) ))

@@ -1,8 +1,9 @@
 """Turns what the container handed over (build/) into results/.
 
 For every aircraft: the sizes, sections and surfaces, the drawings and reports, the Q3D input, an IGES
-and an STL model. For all of them together: the six tail types, and the two checks, the drawn geometry
-against the sizes it was drawn for and the handbook formulas against a vortex lattice.
+and an STL model. For all of them together: the six tail types, and the three checks, the drawn geometry
+against the sizes it was drawn for, the handbook formulas against a vortex lattice, and XFOIL against
+measurements in a wind tunnel.
 
     uv run python collect.py
 """
@@ -19,10 +20,24 @@ import pymupdf
 import cad
 import vortex_lattice
 from common import AIRCRAFT, BUILD, RESULTS, TAIL_TYPES
-from geometry import FINS, compare, position_in_wake, read_surfaces, surfaces
+from geometry import FINS, compare, position_in_wake, read_surfaces, rudder_in_clean_air, surfaces
 
 STAGGERS = (0, 10)
 SHOWN = "boeing_747"  # its six tails are drawn in the README
+
+# The maximum lift coefficient of airfoils with a smooth surface at a Reynolds number of 9 million, and its angle of
+# attack: read off the charts on pages 131 to 138 of NACA Report 824 (Abbott, von Doenhoff, Stivers: Summary of Airfoil
+# Data, 1945).
+WIND_TUNNEL = {
+    "NACA 0006": (0.92, 9),
+    "NACA 0009": (1.32, 13),
+    "NACA 1408": (1.35, 14),
+    "NACA 1410": (1.51, 14),
+    "NACA 1412": (1.58, 15),
+    "NACA 2412": (1.67, 16),
+    "NACA 2415": (1.63, 16),
+    "NACA 2418": (1.47, 14),
+}
 
 
 def write_json(path: Path, data: Any) -> None:
@@ -54,6 +69,8 @@ def tail_study(folder: str) -> list[dict[str, Any]]:
     for tail, stagger, case in tail_cases(folder):
         g, a = case["sizing"]["geometry"], case["sizing"]["analysis"]
         if stagger == 0:
+            parts = surfaces(case["surfaces"])
+            rudder = rudder_in_clean_air(parts, case["sizing"])
             rows.append(
                 {
                     "tail": TAIL_TYPES[tail],
@@ -61,9 +78,12 @@ def tail_study(folder: str) -> list[dict[str, Any]]:
                     "horizontal_arm": round(g["l-h"], 3),
                     "vertical_area": round(FINS[tail] * g["s-v"], 3),
                     "vertical_arm": round(g["l-v"], 3),
+                    "horizontal_weight_kg": round(a["ht_weight_kg"], 2),
+                    "vertical_weight_kg": round(a["vt_weight_kg"], 2),
                     "downwash_gradient": round(a["downwash_grad"], 4),
                     "aft_cg_limit": round(a["xcg-normal"], 4),
-                    "position_in_wake": round(position_in_wake(surfaces(case["surfaces"]), case["sizing"]), 4),
+                    "position_in_wake": round(position_in_wake(parts, case["sizing"]), 4),
+                    "rudder_in_clean_air": None if rudder is None else round(rudder, 4),
                 }
             )
     return rows
@@ -91,6 +111,18 @@ def lattice_check() -> dict[str, Any]:
     }
 
 
+def xfoil_check() -> dict[str, Any]:
+    """The application's XFOIL analysis of airfoils that were measured in a wind tunnel."""
+    calculated = json.loads((BUILD / "xfoil-check" / "xfoil-check.json").read_text())
+    return {
+        airfoil: {
+            "application": calculated[airfoil.lower()],
+            "wind_tunnel": {"cl_max": lift, "stall_angle": angle},
+        }
+        for airfoil, (lift, angle) in WIND_TUNNEL.items()
+    }
+
+
 def main() -> None:
     for aircraft in AIRCRAFT:
         source, target = BUILD / aircraft.folder, aircraft.results
@@ -113,7 +145,7 @@ def main() -> None:
         if stagger == 0
     }
     (RESULTS / SHOWN / "tails.json").write_text(json.dumps(drawn) + "\n")
-    checks = {"geometry": geometry_check(), "vortex_lattice": lattice_check()}
+    checks = {"geometry": geometry_check(), "vortex_lattice": lattice_check(), "xfoil": xfoil_check()}
     write_json(RESULTS / "checks.json", checks)
     for quantity, difference in checks["geometry"]["largest_relative_difference"].items():
         print(f"{quantity:45s}{100 * difference:8.3f} %")

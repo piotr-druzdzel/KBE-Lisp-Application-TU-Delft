@@ -17,6 +17,7 @@ from scipy.interpolate import BSpline
 
 REAR = np.array([0.0, 1.0, 0.0])
 FINS = {0: 1, 1: 1, 2: 1, 3: 0, 4: 2, 5: 4}  # by tail type; a V-tail has none
+RUDDER = 0.3  # the rear part of the fin's chord that counts as the rudder
 
 
 @dataclass(frozen=True)
@@ -56,9 +57,9 @@ class Profile:
     def chord(self) -> float:
         return float(np.linalg.norm(self.trailing_edge - self.leading_edge))
 
-    def at(self, fraction: float) -> np.ndarray:
-        """The point at a fraction of the chord."""
-        return self.leading_edge + fraction * (self.trailing_edge - self.leading_edge)
+    def at(self, fraction: float | np.ndarray) -> np.ndarray:
+        """The point at a fraction of the chord, or the points at several fractions."""
+        return self.leading_edge + np.multiply.outer(fraction, self.trailing_edge - self.leading_edge)
 
 
 @dataclass(frozen=True)
@@ -182,7 +183,7 @@ def compare(parts: Mapping[str, Surface], sizing: Mapping[str, Any]) -> dict[str
 
 @dataclass(frozen=True)
 class Wake:
-    """The wake of the stalled wing at one distance from the centre line, seen from the side.
+    """The wake of a stalled wing or tail at one distance from the centre line, seen from the side.
 
     It lies between two lines that rise towards the rear, from the leading and from the trailing edge.
     """
@@ -192,15 +193,21 @@ class Wake:
     upper_slope: float
     lower_slope: float
 
-    def limits(self, rear: float) -> tuple[float, float]:
+    def limits(self, rear: float | np.ndarray) -> tuple[Any, Any]:
         """The heights of the lower and the upper boundary at a position along the fuselage."""
         return (
-            float(self.trailing_edge[2] + self.lower_slope * (rear - self.trailing_edge[1])),
-            float(self.leading_edge[2] + self.upper_slope * (rear - self.leading_edge[1])),
+            self.trailing_edge[2] + self.lower_slope * (rear - self.trailing_edge[1]),
+            self.leading_edge[2] + self.upper_slope * (rear - self.leading_edge[1]),
         )
 
 
+def slope(start: np.ndarray, end: np.ndarray) -> float:
+    step = end - start
+    return float(step[2] / step[1])
+
+
 def wake(sizing: Mapping[str, Any], distance: float) -> Wake:
+    """The wake of the stalled wing."""
     points = {name: np.array(value) for name, value in sizing["wing_wake"].items()}
     root, tip, rear_root, rear_tip = (points[name] for name in ("p_le_0", "p_le_1", "p_te_2", "p_te_4"))
     kink = sizing["geometry"]["spanwise-position-kink"]
@@ -210,12 +217,8 @@ def wake(sizing: Mapping[str, Any], distance: float) -> Wake:
         trailing_edge = rear_root + share / kink * (rear_kink - rear_root)
     else:
         trailing_edge = rear_kink + (share - kink) / (1 - kink) * (rear_tip - rear_kink)
-
-    def slope(start: str, end: str) -> float:
-        step = points[end] - points[start]
-        return float(step[2] / step[1])
-
-    return Wake(root + share * (tip - root), trailing_edge, slope("p_le_0", "p_ew_0"), slope("p_te_2", "p_ew_2"))
+    slopes = slope(root, points["p_ew_0"]), slope(rear_root, points["p_ew_2"])
+    return Wake(root + share * (tip - root), trailing_edge, *slopes)
 
 
 def mean_profile(half: Panel) -> Profile:
@@ -231,4 +234,31 @@ def position_in_wake(parts: Mapping[str, Surface], sizing: Mapping[str, Any]) ->
     profile = mean_profile(panel(parts["tail-assembly/wings 0/tail-loft"]))
     point = profile.at(0.25)
     lower, upper = wake(sizing, abs(point[0])).limits(point[1])
-    return (point[2] - lower) / (upper - lower)
+    return float((point[2] - lower) / (upper - lower))
+
+
+def rudder_outside(fin: Panel, tail: Wake) -> float:
+    """The share of the rudder outside the wake of the horizontal tail."""
+    steps = (np.arange(200) + 0.5) / 200
+    up, along = steps[:, None], 1 - RUDDER * steps
+    points = fin.inner.at(along) * (1 - up)[..., None] + fin.outer.at(along) * up[..., None]
+    rear, height = points[..., 1], points[..., 2]
+    lower, upper = tail.limits(rear)
+    behind = (rear > tail.leading_edge[1]) & (height > tail.leading_edge[2])  # the wake begins at the tail
+    area = np.broadcast_to(fin.inner.chord * (1 - up) + fin.outer.chord * up, rear.shape)
+    return float(1 - area[behind & (height > lower) & (height < upper)].sum() / area.sum())
+
+
+def rudder_in_clean_air(parts: Mapping[str, Surface], sizing: Mapping[str, Any]) -> float | None:
+    """The share of the rudder outside the wake of the horizontal tail in a spin, when the air comes from below.
+
+    Only for a fin in the middle of the aircraft; the fins of a C- and an H-tail stand at the tips of the tail.
+    """
+    fin = parts.get("tail-assembly/fin/fin-loft")
+    if fin is None:
+        return None
+    leading, leading_end, trailing, trailing_end = (
+        np.array(sizing["tail_wake"][name]) for name in ("pt_le_0", "pt_ew_0", "pt_te_2", "pt_ew_2")
+    )
+    slopes = slope(leading, leading_end), slope(trailing, trailing_end)
+    return rudder_outside(panel(fin), Wake(leading, trailing, *slopes))

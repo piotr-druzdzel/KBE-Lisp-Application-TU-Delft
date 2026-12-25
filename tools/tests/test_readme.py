@@ -2,6 +2,7 @@
 
 import json
 import re
+from math import atan, cos, degrees, radians, tan
 
 import pytest
 
@@ -22,17 +23,30 @@ def row(name: str, columns: int) -> list[str]:
     return found[1:]
 
 
-def changes(tail: str) -> list[tuple[float, float, float]]:
-    """Against the conventional tail: area in per cent, limit of the centre of gravity in % MAC; and the height."""
-    result = []
+def changes(tail: str) -> dict[str, list[float]]:
+    """Against the conventional tail: areas and weights in per cent, limit of the centre of gravity in % MAC."""
+    result: dict[str, list[float]] = {key: [] for key in ("area", "weight", "fin weight", "limit")}
     for folder, rows in TAILS.items():
         if (folder, tail) in NOT_COMPARABLE:
             continue
         own, base = (next(r for r in rows if r["tail"] == name) for name in (tail, "Conventional"))
-        area = (own["horizontal_area"] + own["vertical_area"]) / (base["horizontal_area"] + base["vertical_area"])
-        moved = own["aft_cg_limit"] - base["aft_cg_limit"]
-        result.append((100 * (area - 1), 100 * moved, own["position_in_wake"]))
+        for key, quantity in (("area", "area"), ("weight", "weight_kg")):
+            whole = [r[f"horizontal_{quantity}"] + r[f"vertical_{quantity}"] for r in (own, base)]
+            result[key].append(100 * (whole[0] / whole[1] - 1))
+        result["fin weight"].append(100 * (own["vertical_weight_kg"] / base["vertical_weight_kg"] - 1))
+        result["limit"].append(100 * (own["aft_cg_limit"] - base["aft_cg_limit"]))
     return result
+
+
+def of_tail(tail: str, quantity: str) -> dict[str, float]:
+    """One quantity of the study by aircraft."""
+    return {folder: next(r[quantity] for r in rows if r["tail"] == tail) for folder, rows in TAILS.items()}
+
+
+def reach(values: list[float], *, signs: bool = False) -> str:
+    """From the smallest to the largest value, as the README writes it."""
+    first, last = (f"{v:{'+' if signs else ''}.0f} %" for v in (min(values), max(values)))
+    return f"{first} to {last}".replace("-", "\N{MINUS SIGN}")
 
 
 @each_aircraft
@@ -70,22 +84,46 @@ def test_the_table_of_real_tails(folder: str, wing: float, horizontal: float, ve
     assert row(aircraft.name, 5) == [f"{100 * share:.0f} %" for share in shares]
 
 
-def test_the_findings_about_the_tail_types() -> None:
-    areas, moves, heights = zip(*changes("T-tail"), strict=True)
-    assert f"saves {-max(areas):.0f} % to {-min(areas):.0f} % of the tail area" in TEXT
-    assert f"gravity aft by {min(moves):.0f} % to {max(moves):.0f} % of the MAC" in TEXT
-    assert min(heights) > 0 and max(heights) < 1  # inside the wake on all six aircraft
-    assert max(height for _, _, height in changes("Conventional")) < 0.15
-    v_tail = [area for area, _, _ in changes("V-tail")]
-    assert f"changes by \N{MINUS SIGN}{-min(v_tail):.0f} % to +{max(v_tail):.0f} %" in TEXT
-    several = [area for tail in ("C-tail", "H-tail") for area, _, _ in changes(tail)]
-    assert f"C- and H-tails save {-max(several):.0f} % to {-min(several):.0f} %" in TEXT
+def test_the_tail_arms_and_coefficients_of_the_real_aircraft() -> None:
+    real = {"boeing_747": (0.887, 32.5), "douglas_dc_10_30": (0.780, 19.8)}  # Jenkinson, tables 3 and 6
+    own = {a.folder: a.read("sizing.json")["geometry"] for a in AIRCRAFT if a.folder in real}
+    (coefficient,) = {g["v-h"] for g in own.values()}
+    assert f"({coefficient:.2f} against {' and '.join(f'{c:.2f}' for c, _ in real.values())})" in TEXT
+    arms = [f"{own[folder]['l-h']:.1f} m against {arm} m" for folder, (_, arm) in real.items()]
+    assert ", and ".join(arms) in TEXT
+
+
+def test_the_t_tail() -> None:
+    change, heights = changes("T-tail"), of_tail("T-tail", "position_in_wake")
+    assert f"saves {reach([-area for area in change['area']])} of the tail area" in TEXT
+    (heavier,) = {round(weight) for weight in change["fin weight"]}
+    assert f"gets {heavier} % heavier: the whole tail changes by {reach(change['weight'], signs=True)}" in TEXT
+    assert f"further aft**, by {reach(change['limit'])} of the MAC" in TEXT
+    assert min(heights.values()) > 0 and max(heights.values()) == heights["cessna_citation"] < 1  # in the wake
+
+
+def test_the_wakes_at_the_other_tails() -> None:
+    low = of_tail("Conventional", "position_in_wake")
+    entering = {folder for folder, height in low.items() if height > 0}
+    assert entering == {"cessna_citation", "cirrus_sf50"} and max(low.values()) < 0.15
+    rudders = {
+        tail: [100 * share for share in of_tail(tail, "rudder_in_clean_air").values()]
+        for tail in ("Conventional", "T-tail", "Cruciform")
+    }
+    assert f"A T-tail leaves {reach(rudders['T-tail'])} in clean air" in TEXT
+    assert f"a cruciform tail {reach(rudders['Cruciform'])}" in TEXT
+    assert "a conventional tail on these models less than 1 %" in TEXT and max(rudders["Conventional"]) < 1
+
+
+def test_the_v_c_and_h_tail() -> None:
+    v_tail, c_tail, h_tail = (changes(tail) for tail in ("V-tail", "C-tail", "H-tail"))
+    assert f"The total changes by {reach(v_tail['area'], signs=True)}" in TEXT
+    assert f"C- and H-tails need {reach([-area for area in c_tail['area'] + h_tail['area']])} less area" in TEXT
+    assert f"a C-tail comes out {reach(c_tail['weight'])} and an H-tail {reach(h_tail['weight'])} heavier" in TEXT
 
 
 def test_the_findings_about_the_sections() -> None:
     sections = {a.folder: a.read("sections.json") for a in AIRCRAFT}
-    later = [s["tail"]["stall_angle"] - s["wing"]["stall_angle"] for s in sections.values()]
-    assert f"on all six aircraft, by {min(later):.0f}° to {max(later):.0f}°" in TEXT
     for key in ("wing", "tail", "fin"):
         polars = sorted(
             (s[key]["thickness"], s[key]["cl_max"], s[key]["stall_angle"]) for s in sections.values() if key in s
@@ -95,6 +133,42 @@ def test_the_findings_about_the_sections() -> None:
         assert [p[2] for p in thin] == sorted(p[2] for p in thin), "more thickness, later stall"
     thick = sections["embraer_145"]["fin"]
     assert all(thick["cl_max"] < sections[f]["fin"]["cl_max"] for f in ("douglas_dc_10_30", "antonov_148"))
+
+
+def test_the_tail_stalls_after_the_wing() -> None:
+    lead, lead_in_flight, downwash = [], [], []
+    for aircraft in AIRCRAFT:
+        sizing, sections = aircraft.read("sizing.json"), aircraft.read("sections.json")
+        sweeps = {"wing": sizing["geometry"]["sweep"], "tail": sizing["geometry"]["tail-sweep"]}
+        angles = {key: sections[key]["stall_angle"] for key in sweeps}
+        in_flight = {key: degrees(atan(tan(radians(angles[key])) * cos(radians(sweeps[key])))) for key in sweeps}
+        assert sweeps["tail"] - sweeps["wing"] == pytest.approx(10)
+        lead.append(angles["tail"] - angles["wing"])
+        lead_in_flight.append(in_flight["tail"] - in_flight["wing"])
+        downwash.append(sizing["analysis"]["downwash_grad"] * in_flight["wing"])
+
+    def angles_of(values: list[float]) -> str:
+        return f"{min(values):.0f}° to {max(values):.0f}°"
+
+    assert f"The tail section stalls {angles_of(lead)} later than the wing section" in TEXT
+    assert f"the lead shrinks to {angles_of(lead_in_flight)}" in TEXT
+    assert f"takes about {angles_of(downwash)} off the angle at the tail" in TEXT
+
+
+def test_the_maximum_lift_against_the_wind_tunnel() -> None:
+    lifts = {name: (c["application"]["cl_max"], c["wind_tunnel"]["cl_max"]) for name, c in CHECKS["xfoil"].items()}
+    thinnest, *others = sorted((100 * (own / measured - 1) for own, measured in lifts.values()), reverse=True)
+    assert len(lifts) == 8 and thinnest == pytest.approx(100 * (lifts["NACA 0006"][0] / lifts["NACA 0006"][1] - 1))
+    assert f"{reach(others)} higher, {thinnest:.0f} % for the thinnest" in TEXT
+    assert f"finds {reach(others)} more maximum lift than the measurement, and {thinnest:.0f} % more" in TEXT
+    for method in (0, 1):  # the same trend: up to 12 % thickness more lift, beyond it less
+        for family, order in (
+            ("NACA 00", ("06", "09")),
+            ("NACA 14", ("08", "10", "12")),
+            ("NACA 24", ("18", "15", "12")),
+        ):
+            values = [lifts[family + thickness][method] for thickness in order]
+            assert values == sorted(values)
 
 
 def test_the_checks() -> None:

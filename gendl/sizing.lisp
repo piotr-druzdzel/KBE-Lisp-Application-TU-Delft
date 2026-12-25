@@ -19,11 +19,14 @@
     HT_weight_kg VT_weight_kg S_wetted_wing S_wetted_HT S_wetted_VT))
 
 ;; Both boundaries of the wake of the stalled wing as points: from the leading edge of the root and of the tip
-;; (LE 0, LE 1) and from the trailing edge there (TE 2, TE 4) to the end of the wake (EW).
+;; (LE 0, LE 1) and from the trailing edge there (TE 2, TE 4) to the end of the wake (EW). For the wake of the
+;; horizontal tail over the fin the root is enough.
 (defparameter *wing-wake* '(P_LE_0 P_EW_0 P_TE_2 P_EW_2 P_LE_1 P_EW_1 P_TE_4 P_EW_4))
+(defparameter *tail-wake* '(Pt_LE_0 Pt_EW_0 Pt_TE_2 Pt_EW_2))
 
 (defun json-sizing (aircraft)
   (json-object
    (list (list 'geometry (json-slots (the-object aircraft airplane) *geometry*))
          (list 'analysis (json-slots (the-object aircraft computations) *analysis*))
-         (list 'wing_wake (json-slots (the-object aircraft airplane wing-wake_demonstration) *wing-wake*)))))
+         (list 'wing_wake (json-slots (the-object aircraft airplane wing-wake_demonstration) *wing-wake*))
+         (list 'tail_wake (json-slots (the-object aircraft airplane tail-wake_demonstration) *tail-wake*)))))

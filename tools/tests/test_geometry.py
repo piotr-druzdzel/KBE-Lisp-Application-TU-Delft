@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from geometry import Panel, Profile, Surface, mean_profile, panel, planform
+from geometry import RUDDER, Panel, Profile, Surface, Wake, mean_profile, panel, planform, rudder_outside
 
 
 def profile(across: float, leading: float, chord: float, *, up: float = 0.0, thickness: float = 0.1) -> Profile:
@@ -41,6 +41,18 @@ def test_the_mean_profile_lies_at_the_mean_aerodynamic_chord() -> None:
     mean = mean_profile(half)
     assert mean.chord == pytest.approx(planform([half]).mac)
     assert 0.08 < mean.thickness < 0.12
+
+
+def test_the_wake_of_a_tail_covers_the_rudder_above_it() -> None:
+    """A rectangular fin above a tail: only the triangle below the lower line of the wake stays in clean air."""
+    chord, height, end_of_tail = 10.0, 10.0, 4.0
+    fin = Panel(profile(0, 0, chord), profile(0, 0, chord, up=height))
+    upper, lower = np.tan(np.radians(60)), np.tan(np.radians(30))
+    tail = Wake(np.array([0, 0, 0.0]), np.array([0, end_of_tail, 0.0]), upper, lower)
+    middle_of_the_rudder = chord * (1 - RUDDER / 2)
+    assert rudder_outside(fin, tail) == pytest.approx(lower * (middle_of_the_rudder - end_of_tail) / height, abs=0.005)
+    on_top = Wake(np.array([0, 0, height]), np.array([0, end_of_tail, height]), upper, lower)
+    assert rudder_outside(fin, on_top) == 1
 
 
 def test_the_profiles_are_read_from_a_ruled_surface() -> None:

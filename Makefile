@@ -1,7 +1,7 @@
 # The application runs in a container (Docker); figures and checks are Python (uv).
 #   make image            Gendl with the application, and XFOIL
 #   make browser          the application at http://localhost:9080
-#   make -j4 runs         run it for the six aircraft, with every tail type (into build/)
+#   make -j4 runs         run it for the six aircraft, with every tail type, and check XFOIL (into build/)
 #   make -j4 results      the same, and rebuild results/ from it
 #   make figures          the pictures of the README from results/
 #   make check            the tests
@@ -10,9 +10,10 @@ AIRCRAFT := Boeing_747 Douglas_DC_10_30 Antonov_148 Embraer_145 Cessna_Citation 
 folder    = $(shell echo $(1) | tr A-Z a-z)
 REPORTS  := $(foreach a,$(AIRCRAFT),build/$(call folder,$(a)))
 TAILS    := $(addsuffix -tails,$(REPORTS))
+XFOIL    := build/xfoil-check
 input     = input_$(firstword $(foreach a,$(AIRCRAFT),$(if $(filter $(1),$(call folder,$(a))),$(a)))).dat
 
-.PHONY: image browser runs results figures check $(REPORTS) $(TAILS)
+.PHONY: image browser runs results figures check $(REPORTS) $(TAILS) $(XFOIL)
 
 image:
 	docker build --tag kbe --file gendl/Dockerfile .
@@ -28,7 +29,11 @@ $(TAILS): image
 	@mkdir -p $@
 	docker run --rm --network none kbe tail-types $(call input,$(patsubst %-tails,%,$(notdir $@))) 2> $@.log | tar -x -C $@
 
-runs: $(REPORTS) $(TAILS)
+$(XFOIL): image
+	@mkdir -p $@
+	docker run --rm --network none kbe xfoil-check 2> $@.log | tar -x -C $@
+
+runs: $(REPORTS) $(TAILS) $(XFOIL)
 
 results: runs
 	cd tools && uv run python collect.py

@@ -17,15 +17,16 @@ open-source version of GDL.
 
 - **The tail is sized, not drawn.** Its area follows from tail volume coefficients and from a tail
   arm that the application iterates until the geometry is consistent.
-- **One number changes the type of tail**, and the aircraft is sized again. A T-tail needs 6 % to
-  11 % less area than a conventional tail and allows a centre of gravity further aft, but on all
-  six aircraft it ends up in the wake of the stalled wing.
+- **One number changes the type of tail**, and the tail is sized again. A T-tail needs 6 % to 11 %
+  less area than a conventional tail and allows a centre of gravity further aft, but it is hardly
+  lighter, and on all six aircraft it ends up in the wake of the stalled wing.
 - **Analysis is wired to the geometry.** The application cuts sections out of the surfaces it has
   drawn, runs XFOIL on them and reports the maximum lift and the stall angle.
-- **The results are checked.** In 72 variants the drawing has the calculated sizes within 0.12 %,
-  and the lift of the wings agrees within 1.1 % with an independent vortex-lattice method.
-- **About 7,400 lines of Lisp** describe an aircraft as a tree of objects: fuselage, cranked wing,
-  two to four engines and six kinds of tail.
+- **The results are checked.** In 72 runs the drawing has the calculated sizes within 0.12 %, and the
+  lift gradient of the wings agrees within 1.1 % with an independent vortex-lattice method. Where a
+  method is off, the [checks](#checks) say by how much.
+- **About 7,400 lines of Lisp**, comments included, describe an aircraft as a tree of objects:
+  fuselage, cranked wing, two to four engines and six kinds of tail.
 - **Turn the models around in your browser:** GitHub shows the STL files in 3D, for example the
   [Boeing 747](results/boeing_747/model.stl), the
   [Antonov An-148](results/antonov_148/model.stl) or the
@@ -103,44 +104,55 @@ The same loop handles six configurations ([`tails.lisp`](source/tails.lisp)):
 
 A V-tail does the work of both surfaces, so it gets the area of both, S<sub>h</sub> + S<sub>v</sub>,
 and the dihedral that divides it between them, atan √(S<sub>v</sub> / S<sub>h</sub>)
-([Purser and Campbell, NACA Report 823](https://ntrs.nasa.gov/api/citations/19930092854/downloads/19930092854.pdf)).
+([Purser and Campbell, NACA Report 823](https://ntrs.nasa.gov/citations/19930091901)).
 A C-tail splits the vertical area between two fins at the tips of the tail, an H-tail among four fin
 halves above and below them.
 
 ## Which tail?
 
-Each of the six aircraft, sized again with every type of tail and the same volume coefficients:
+Each of the six aircraft, sized again with every type of tail and the same volume coefficients (without
+the DC-10-30 for the V-, C- and H-tail, because its three engines would move to the fuselage):
 
-![Tail area, most aft centre of gravity and height in the wake of the stalled wing for the six tail types](docs/images/tail-types.png)
+![Tail area, tail weight, most aft centre of gravity, height in the wake of the stalled wing and share of the rudder in clean air for the six tail types](docs/images/tail-types.png)
 
-- **A T-tail saves 6 % to 11 % of the tail area.** On top of a swept fin the tail stands further
-  behind the wing. It also meets less of the wing's downwash, which moves the limit for the centre of
-  gravity aft by 14 % to 21 % of the MAC.
+- **A T-tail saves 6 % to 11 % of the tail area, but hardly any weight.** On top of a swept fin the
+  tail stands further behind the wing, so it can be smaller. But the fin has to carry it and gets 17 %
+  heavier: the whole tail changes by −7 % to +3 %.
+- **It allows a centre of gravity further aft**, by 14 % to 21 % of the MAC, because it meets less of
+  the wing's downwash, and air that the fuselage has not slowed down.
 - **Its price is the risk of a deep stall.** On all six aircraft the T-tail lies in the wake of the
-  stalled wing, where it can lose the power to push the nose down again. The conventional tail stays
-  below the wake or at its lower edge.
+  stalled wing, on the Citation at its upper edge, where it can lose the power to push the nose down
+  again. The conventional tail stays below the wake on the four larger aircraft and just enters it on
+  the Citation and the SF50.
+- **In a spin the T-tail has the better place.** The air then comes from below, and the wake of the
+  horizontal tail can cover the rudder. A
+  [rule of thumb](https://www.kitplanes.com/design-process-vertical-tail-spin-considerations/) asks for
+  at least a third of the rudder outside it. A T-tail leaves 92 % to 95 % in clean air, a cruciform tail
+  51 % to 63 %, a conventional tail on these models less than 1 %.
 - **A V-tail does not save area.** The total changes by −2 % to +6 %: two surfaces instead of three,
   but they have to do the same work.
-- **C- and H-tails save 8 % to 15 %**, because fins at the tips of a swept tail stand further back.
-  What the stronger structure costs in weight is not modelled.
+- **C- and H-tails need 8 % to 15 % less area, but they are not lighter.** Fins at the tips of a swept
+  tail stand further back. Several small fins weigh more than one large fin, though: a C-tail comes out
+  2 % to 4 % and an H-tail 9 % to 13 % heavier than a conventional tail, and the stronger structure that
+  carries the fins is not even counted.
 
 ![The wake of the stalled wing passes above the conventional tail of the Boeing 747 and hits the T-tail](docs/images/stall-wake.png)
 
-The application draws the same wakes as surfaces. The one of the wing answers the question of the
-deep stall. The one of the horizontal tail shows how much of the rudder stays in clean air, which
-decides whether a spin can be stopped.
+The application draws both wakes as surfaces, to show where an aircraft needs a closer look: the wake of
+the stalled wing at the horizontal tail, and the wake of the horizontal tail at the rudder.
 
 | Wake of the stalled wing | Wake of the horizontal tail over the fin |
 |:---:|:---:|
-| ![The wake of the wing at stall, drawn as surfaces from both edges of the wing to the tail](docs/screenshots/wing-wake.png) | ![The wake of the horizontal tail, drawn as surfaces that cover part of the fin](docs/screenshots/tail-wake.png) |
+| ![The wake of the wing at stall, drawn as surfaces from both edges of the wing to the tail](docs/screenshots/wing-wake.png) | ![The wake of the horizontal tail, drawn as surfaces that cover almost the whole fin](docs/screenshots/tail-wake.png) |
 
 ## Stability and weights
 
 [`parameter_computations.lisp`](source/parameter_computations.lisp) turns the geometry into the
-numbers a designer looks at first: the aerodynamic centre of the aircraft without its tail, with the
-contributions of wing, fuselage, nacelles and jet streams; the downwash at the tail; the most aft
-centre of gravity that keeps a static margin of 5 %; and the weights of the tail surfaces from
-Raymer's equations for transport aircraft.
+numbers a designer looks at first: the aerodynamic centre of the aircraft without its tail, the point
+where additional lift acts, with the contributions of wing, fuselage, nacelles and jet streams; the
+downwash at the tail; the most aft centre of gravity that keeps a static margin of 5 %, that is 5 % of
+the chord in front of the point where the aircraft would become unstable; and the weights of the tail
+surfaces from Raymer's equations for transport aircraft.
 
 | Aircraft | Wing area [m²] | Horizontal tail: area [m²], arm [m] | Fin: area [m²], arm [m] | Aerodynamic centre without the tail [% MAC] | Most aft centre of gravity [% MAC] |
 |:---|---:|---:|---:|---:|---:|
@@ -159,11 +171,14 @@ Raymer's equations for transport aircraft.
 
 For the wing, the horizontal tail and the fin, the application cuts the surface at a chosen fraction
 of the span (75 % in all runs) and runs XFOIL on the section, with friction, at a Reynolds number of
-10 million and Mach 0, from 0° to 30° in steps of 0.5°. The cut stands at a right angle to the
-leading edge, because on a swept surface only that component of the flow makes lift; close to the
-root it is turned less, so that it stays on the panel.
+10 million and Mach 0, from 0° to 30° in steps of 0.5°, as far as XFOIL converges. The cut stands at a
+right angle to the leading edge, because on a swept surface only that component of the flow makes lift;
+close to the root it is turned less, so that it stays on the panel.
 
-![Sections cut from the wing, the tail and the fin](docs/screenshots/xfoil-sections.png)
+![Two outlines on the wing, the tail and the fin](docs/screenshots/xfoil-sections.png)
+
+*Two outlines on each surface: the mean aerodynamic chord, along the flow, and further out the section
+for XFOIL, at a right angle to the leading edge.*
 
 ![Lift curves of the wing, tail and fin sections of the six aircraft, and their maximum lift against the thickness](docs/images/lift-curves.png)
 
@@ -176,21 +191,30 @@ root it is turned less, so that it stays on the panel.
 | Cessna Citation | 9.8 %, 1.81 at 18.0° | 10.7 %, 2.31 at 21.0° | 6.9 %, 1.67 at 17.5° |
 | Cirrus SF50 | 5.4 %, 1.35 at 12.0° | 6.0 %, 1.91 at 17.0° | none |
 
-- **Thickness decides the stall.** Between 5 % and 11 % of the chord every per cent of thickness adds
-  lift and delays the stall, because the air turns around a rounder nose. Beyond that the gain is
-  used up: the fin of the Embraer, 20 % thick, reaches less than those with 10 % to 12 %.
-- **The tail section stalls after the wing section** on all six aircraft, by 3° to 6°. That is the
-  safe order: the tail still works when the wing gives up.
-- **Sweep costs lift.** The section of the 747's wing reaches 1.74, but only the flow at a right angle
-  to the leading edge counts. Related to the flight speed, that is 1.74 · cos² 35° = 1.17.
+- **Within one airfoil, thickness decides the stall.** Between 5 % and 11 % of the chord every per cent
+  of thickness adds lift and delays the stall, because the air turns around a rounder nose. Beyond that
+  the gain is used up: the fin of the Embraer, 20 % thick, reaches less than those with 10 % to 12 %.
+- **XFOIL is too optimistic about the maximum.** For eight NACA airfoils that were measured in a wind
+  tunnel at nearly the same Reynolds number
+  ([NACA Report 824](https://ntrs.nasa.gov/citations/19930090976)), the application finds 17 % to 37 %
+  more maximum lift than the measurement, and 72 % more for the thinnest one. The trend is the same in
+  both: the maximum grows up to a thickness of 12 % and falls beyond it. So the table is good for
+  comparing sections, not for the design of an aircraft.
+- **The tail section stalls 3° to 6° later than the wing section.** Each angle is measured at a right
+  angle to the leading edge. In the flight direction the lead shrinks to 0° to 3°, because the tail is
+  swept 10° more, but the downwash of the wing takes about 3° to 7° off the angle at the tail. So the
+  tail still works when the wing gives up, as long as it stays out of the wing's wake.
+- **Sweep costs lift.** The section of the 747's wing reaches 1.74, but by simple sweep theory only the
+  flow at a right angle to the leading edge counts. Related to the flight speed, that is
+  1.74 · cos² 35° = 1.17.
 
 ## The six aircraft
 
 ![The six aircraft from above at the same scale](docs/images/top-views.png)
 
 The input files in [`source/data/`](source/data) are modelled on real aircraft, not copies of them.
-The SF50, for instance, carries three engines, because the application models two to four; the real
-aircraft has one.
+The SF50, for instance, has a wing swept by 35° and three engines, because the application models two to
+four; the real aircraft has one engine and an almost straight wing.
 
 | Input file | Span [m] | Root chord [m] | Sweep [°] | Wing | Engines | Tail | Dihedral [°] |
 |:---|---:|---:|---:|:---|:---|:---|---:|
@@ -213,6 +237,10 @@ How close do statistics come to the real tails? For three of the aircraft the ar
 | Douglas DC-10-30 | 27 % | 34 % | 18 % | 15 % |
 | Embraer 145 | 20 % | 22 % | 15 % | 14 % |
 
+Part of the agreement is a compensation. For the 747 and the DC-10 the statistics ask for a larger volume
+coefficient of the horizontal tail than the real aircraft have (1.06 against 0.89 and 0.78), and the
+models give them a longer tail arm (37.3 m against 32.5 m, and 28.1 m against 19.8 m).
+
 Inputs outside the range of the model are not rejected but corrected, with a warning in the object
 tree: an engine count outside 2 to 4, a tail type outside the six, an altitude outside the atmosphere
 model (0 to 25 km), an aft-cone angle outside 15° to 25°, and others. A few more warnings only
@@ -226,16 +254,18 @@ with, and they calculate the lift again with a different method:
 
 | What | Against | Result |
 |:---|:---|:---|
-| 21 sizes: areas, mean chords, arms, sweeps, thicknesses, volume coefficients, positions | the drawn B-spline surfaces, in 72 cases: six aircraft × six tails × fin in place and moved forward | equal within 0.12 % |
+| 21 sizes: areas, mean chords, arms, sweeps, thicknesses, volume coefficients, positions | the drawn B-spline surfaces, in 72 runs: six aircraft × six tails × fin in place and moved forward | equal within 0.12 % |
 | Lift gradient of the wing | [vortex lattice](tools/vortex_lattice.py) | within 1.1 % |
 | Lift gradient of the tail | vortex lattice | 4 % to 9 % lower |
 | Downwash at the tail | vortex lattice | 6 % to 17 % higher |
 | Sections sent to XFOIL | independent cut through the surfaces | within 0.2 % of the chord |
+| Maximum lift from XFOIL | wind tunnel, eight NACA airfoils of 6 % to 18 % thickness, read off the charts of NACA Report 824 | 17 % to 37 % higher, 72 % for the thinnest |
 
 Too little lift on the tail and too much downwash both move the limit for the centre of gravity
-forward, so the differences are on the safe side. The numbers are in
-[`results/checks.json`](results/checks.json). On every push, GitHub builds the application, runs all
-72 cases and all XFOIL analyses again and compares them with the stored results.
+forward, so these two differences are on the safe side. The maximum lift is not, so it serves for
+comparisons only. The numbers are in [`results/checks.json`](results/checks.json). For every change on
+the main branch, GitHub builds the application, repeats all 72 runs and all XFOIL analyses and compares
+them with the stored results.
 
 ## Outputs
 
@@ -245,7 +275,7 @@ forward, so the differences are on the safe side. The numbers are in
 | XFOIL report for wing, tail and fin (PDF) | [Boeing 747 wing](results/boeing_747/xfoil-wing.pdf) |
 | CAD model of all surfaces, read by CATIA and other CAD systems (IGES) | [Antonov An-148](results/antonov_148/model.igs) |
 | 3D model (STL) | [Cessna Citation](results/cessna_citation/model.stl) |
-| All sizes, sections with their polars, and surfaces (JSON) | [Embraer 145](results/embraer_145/sizing.json) |
+| All sizes, sections with their polars, and surfaces (JSON) | Embraer 145: [sizes](results/embraer_145/sizing.json), [sections](results/embraer_145/sections.json), [surfaces](results/embraer_145/surfaces.json) |
 | Input file for Q3D, TU Delft's quasi-3D wing solver | [Cessna Citation](results/cessna_citation/q3d-input.m) |
 
 ![Three-view drawing written by the application for the Boeing 747, with the mean aerodynamic chords in red](docs/images/three-view.png)
@@ -281,12 +311,13 @@ forward, so the differences are on the safe side. The numbers are in
   In practice a T-tail or an H-tail would get its own, because end plates and cleaner flow make a
   tail more effective.
 - Stability and weights come from handbook methods for the conceptual stage. The aerodynamic centre of
-  the wing alone is set to 25 % of its MAC. The vortex lattice puts it at 38 % to 42 %, so the real
-  limit for the centre of gravity would lie further aft.
-- The wake angles at stall are a rule of thumb. They say where to look closer, not whether an aircraft
-  has a deep stall.
-- Section analysis is two-dimensional and at one Reynolds number. Q3D, which would give the
-  three-dimensional wing, is not part of this repository.
+  the wing alone is set to 25 % of its MAC. The vortex lattice puts it at 38 % to 42 %, so the calculated
+  limit for the centre of gravity is on the careful side in this point. The limit of a real aircraft also
+  depends on the landing gear, the control forces and the bending of the wing, which are not modelled.
+- The wake angles at stall are a rule of thumb, and the rudder is simply the rear 30 % of the fin. They
+  say where to look closer, not whether an aircraft has a deep stall or recovers from a spin.
+- Section analysis is two-dimensional, at one Reynolds number and with a maximum lift that is too high.
+  Q3D, which would give the three-dimensional wing, is not part of this repository.
 
 ## Run it
 
@@ -308,7 +339,8 @@ anything from 0 to 5, or change the span, the sweep or the engines. The magnifie
 switches between wireframe and shaded, and a click on `COMPUTATIONS` marks the aerodynamic centre and
 the limit for the centre of gravity.
 
-Without the browser, the container writes everything about one aircraft into a folder:
+Without the browser, the container writes the sizes, sections, drawings and reports of one aircraft into
+a folder:
 
 ```bash
 mkdir -p embraer && docker run --rm kbe report input_Embraer_145.dat | tar -x -C embraer
@@ -331,7 +363,7 @@ draws the figures of this page and `make check` runs the tests. These three need
 |:---|:---|
 | `Generate-PDF-Views` | `3D_Views.pdf` |
 | `Generate-PDF-Xfoil-wing`, `-tail`, `-fin` | `Xfoil_*.pdf` |
-| `iges-out-generation!` | `Airplane_IGES_Model.igs` |
+| `Generate-IGES-model` | `Airplane_IGES_Model.igs` |
 | `Generate-Q3D-input` | `Q3D_START.m` |
 
 Gendl has no writer for IGES files. For the models in `results/`, the scripts in `tools/` pass the

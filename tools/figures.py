@@ -270,50 +270,68 @@ def lift_curves() -> None:
 
 
 def tail_types() -> None:
-    """What each tail type does to the area, to the centre-of-gravity limit and to the position in the wake."""
+    """What each tail type does to area, weight and centre-of-gravity limit, and which wakes it meets."""
     study = json.loads((RESULTS / "tail-types.json").read_text())
     columns = (
-        ("Tail area", "against the conventional tail [%]", (-17.5, 9)),
-        ("Most aft centre of gravity", "against the conventional tail [% of the MAC]", (-4, 25)),
-        ("Height in the wake of the stalled wing", "0: lower boundary, 1: upper boundary", (-0.62, 1.12)),
+        ("Tail area", "against the conventional\ntail [%]", (-19, 10)),
+        ("Tail weight", "against the conventional\ntail [%]", (-19, 17)),
+        ("Most aft centre of gravity", "against the conventional\ntail [% of the MAC]", (-4, 25)),
+        ("Tail in the wake of the wing", "0: lower boundary,\n1: upper boundary", (-0.62, 1.12)),
+        ("Rudder in clean air", "outside the wake of the tail\nin a spin [%]", (-9, 109)),
     )
-    values = np.empty((len(AIRCRAFT), len(TAIL_TYPES), 3))
+    values = np.full((len(AIRCRAFT), len(TAIL_TYPES), len(columns)), np.nan)
     for i, aircraft in enumerate(AIRCRAFT):
         first = study[aircraft.folder][0]
         for j, row in enumerate(study[aircraft.folder]):
-            area = (row["horizontal_area"] + row["vertical_area"]) / (first["horizontal_area"] + first["vertical_area"])
-            limit = row["aft_cg_limit"] - first["aft_cg_limit"]
-            values[i, j] = 100 * (area - 1), 100 * limit, row["position_in_wake"]
+            for k, quantity in enumerate(("area", "weight_kg")):
+                own, base = (r[f"horizontal_{quantity}"] + r[f"vertical_{quantity}"] for r in (row, first))
+                values[i, j, k] = 100 * (own / base - 1)
+            values[i, j, 2] = 100 * (row["aft_cg_limit"] - first["aft_cg_limit"])
+            values[i, j, 3] = row["position_in_wake"]
+            if row["rudder_in_clean_air"] is not None:
+                values[i, j, 4] = 100 * row["rudder_in_clean_air"]
     # With three engines and a V-, C- or H-tail the application moves the engines and takes other coefficients,
     # so the DC-10 is not compared with itself there.
     values[[a.folder for a in AIRCRAFT].index("douglas_dc_10_30"), 3:] = np.nan
 
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4.5), sharey=True)
-    fig.subplots_adjust(left=0.105, right=0.985, top=0.70, bottom=0.13, wspace=0.09)
+    fig, axes = plt.subplots(1, len(columns), figsize=(12, 4.7), sharey=True)
+    fig.subplots_adjust(left=0.098, right=0.99, top=0.72, bottom=0.165, wspace=0.09)
     rows = np.arange(len(TAIL_TYPES))
     for k, (ax, (title, unit, limits)) in enumerate(zip(axes, columns, strict=True)):
-        if k == 2:
-            ax.axvspan(0, 1, color="#f3f3f3", lw=0)
-            ax.text(0.5, -0.62, "in the wake", ha="center", va="center", fontsize=8.5, color=MUTED)
-            ax.set_xticks([-0.5, 0, 0.5, 1])
-        else:
+        if k < 3:
             ax.axvline(0, color=AXIS, lw=1)
+        else:
+            first, last, label = ((0, 1, "in the wake"), (100 / 3, 100, "at least a third"))[k - 3]
+            ax.axvspan(first, last, color="#f3f3f3", lw=0)
+            ax.text((first + last) / 2, -0.62, label, ha="center", va="center", fontsize=8.5, color=MUTED)
+            ax.set_xticks(([0, 0.5, 1], [0, 50, 100])[k - 3])
         for j in rows:
             column = values[:, j, k][~np.isnan(values[:, j, k])]
+            if not len(column):
+                ax.text(
+                    50,
+                    j,
+                    "fins at the tips" if j > 3 else "no fin",
+                    ha="center",
+                    va="center",
+                    color=MUTED,
+                    fontsize=8.5,
+                )
+                continue
             ax.plot([column.min(), column.max()], [j, j], color="#c9ddf6", lw=6, solid_capstyle="round", zorder=2)
-            ax.scatter(column, np.full(len(column), j), s=42, color=BLUE, ec="white", lw=1, zorder=3)
+            ax.scatter(column, np.full(len(column), j), s=36, color=BLUE, ec="white", lw=1, zorder=3)
         ax.set_yticks(rows, TAIL_TYPES)
         ax.set_ylim(len(TAIL_TYPES) - 0.5, -0.9)
         ax.set_xlim(limits)
-        ax.set_xlabel(unit)
-        ax.set_title(title, loc="left", fontsize=10.5, color=INK)
+        ax.set_xlabel(unit, fontsize=9)
+        ax.set_title(title, loc="left", fontsize=10, color=INK)
         ax.grid(axis="x", color=GRID, lw=0.8)
         ax.tick_params(length=0)
         ax.spines["left"].set_visible(False)
         ax.tick_params(axis="y", labelcolor=INK)
     heading(
         fig,
-        "A T-tail is smaller and allows a centre of gravity further aft, but it sits in the wake of the stalled wing",
+        "No tail wins everywhere: what a T-tail saves in area it pays for with the risk of a deep stall",
         "Each dot is one aircraft, sized again with this tail type and the same tail volume coefficients. The DC-10 has no dots\n"
         "for the V-, C- and H-tail: with three engines, the application moves the engines to the fuselage for them.",
     )
